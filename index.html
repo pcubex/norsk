@@ -2038,18 +2038,37 @@
       }
 
       const ttsAudioCache = new Map();
-      let currentAudio = null;
+      const ttsAudioPlayer = new Audio();
+      ttsAudioPlayer.playsInline = true;
+      const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-      function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
-        const binStr = atob(base64Pcm);
-        const pcmLen = binStr.length;
-        const buffer = new ArrayBuffer(44 + pcmLen);
+      function unlockTtsPlayer() {
+        try {
+          ttsAudioPlayer.pause();
+          ttsAudioPlayer.src = SILENT_WAV_URI;
+          ttsAudioPlayer.volume = 0;
+          const p = ttsAudioPlayer.play();
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+      }
+
+      function audioBase64ToUrl(base64Data, mimeType = '', sampleRate = 24000) {
+        const binStr = atob(base64Data);
+        const len = binStr.length;
+        // Gemini 3.8 TTS returns complete WAV (starts with RIFF -> UklGR in base64)
+        if (base64Data.startsWith('UklGR') || (mimeType && mimeType.includes('wav'))) {
+          const rawBytes = new Uint8Array(len);
+          for (let i = 0; i < len; i++) rawBytes[i] = binStr.charCodeAt(i);
+          return URL.createObjectURL(new Blob([rawBytes], { type: 'audio/wav' }));
+        }
+        // Raw headerless 24kHz 16-bit mono PCM (legacy 2.5 TTS)
+        const buffer = new ArrayBuffer(44 + len);
         const view = new DataView(buffer);
         const writeStr = (offset, str) => {
           for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
         };
         writeStr(0, 'RIFF');
-        view.setUint32(4, 36 + pcmLen, true);
+        view.setUint32(4, 36 + len, true);
         writeStr(8, 'WAVE');
         writeStr(12, 'fmt ');
         view.setUint32(16, 16, true);
@@ -2060,9 +2079,9 @@
         view.setUint16(32, 2, true);
         view.setUint16(34, 16, true);
         writeStr(36, 'data');
-        view.setUint32(40, pcmLen, true);
+        view.setUint32(40, len, true);
         const bytes = new Uint8Array(buffer, 44);
-        for (let i = 0; i < pcmLen; i++) bytes[i] = binStr.charCodeAt(i);
+        for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
         return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
       }
 
@@ -2081,14 +2100,87 @@
         window.speechSynthesis.speak(utter);
       }
 
+      async function fetchGeminiTtsUrl(clean, voice, rate) {
+        const key = state.apiKey.trim();
+        const styleText = rate < 0.85
+          ? 'Speak slowly, clearly and naturally in Norwegian Bokmål'
+          : 'Speak clearly and naturally in Norwegian Bokmål';
+
+        // 1. Gemini 3.8 TTS via Interactions API (Free Tier supported)
+        for (const ttsModel of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']) {
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(key)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model: ttsModel,
+                store: false,
+                input: [{
+                  type: 'user_input',
+                  content: [{
+                    type: 'text',
+                    text: clean,
+                    annotations: [{ type: 'speech_metadata', style: styleText }]
+                  }]
+                }],
+                response_format: { type: 'audio' },
+                generation_config: { speech_config: [{ voice }] }
+              })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const outAudio = data?.output_audio || (Array.isArray(data?.outputs) ? data.outputs.find(o => o?.data || o?.type === 'audio') : null);
+              const b64 = outAudio?.data;
+              if (b64) return audioBase64ToUrl(b64, outAudio?.mime_type || 'audio/wav', 24000);
+            }
+          } catch (e) {}
+        }
+
+        // 2. Fallback to generateContent endpoint (3.8 & legacy 2.5)
+        const gcModels = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+        let lastErr = 'TTS unavailable';
+        for (const m of gcModels) {
+          const isLegacy = m.startsWith('gemini-2.5');
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`;
+          const body = isLegacy
+            ? {
+                contents: [{ parts: [{ text: `Read clearly in Norwegian Bokmål: ${clean}` }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+                }
+              }
+            : {
+                contents: [{ role: 'user', parts: [{ text: clean, speechMetadata: { style: styleText } }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+                }
+              };
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            lastErr = errJson?.error?.message || `HTTP ${res.status}`;
+            continue;
+          }
+          const data = await res.json();
+          const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (part?.data) {
+            return audioBase64ToUrl(part.data, part.mimeType || '', 24000);
+          }
+        }
+        throw new Error(lastErr);
+      }
+
       async function speakNorwegian(text, rate = 0.95) {
         const clean = text.replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
         if (!clean) return;
 
-        if (currentAudio) {
-          currentAudio.pause();
-          currentAudio = null;
-        }
+        ttsAudioPlayer.pause();
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
         const useGeminiTts = state.voiceEngine === 'gemini' && state.apiKey && state.apiKey.trim().length > 10;
@@ -2097,46 +2189,30 @@
           return;
         }
 
+        // Unlock HTMLAudio synchronously during user tap for iOS Safari
+        unlockTtsPlayer();
+
         const voice = state.mode === 'child' && state.voiceName === 'Kore' ? 'Puck' : state.voiceName;
-        const cacheKey = `${voice}::${clean}`;
+        const speedTag = rate < 0.85 ? 'slow' : 'norm';
+        const cacheKey = `${voice}::${speedTag}::${clean}`;
         if (ttsAudioCache.has(cacheKey)) {
-          const audio = new Audio(ttsAudioCache.get(cacheKey));
-          audio.playbackRate = rate < 0.85 ? 0.8 : 1.0;
-          currentAudio = audio;
-          audio.play().catch(() => speakBrowserFallback(clean, rate));
+          ttsAudioPlayer.src = ttsAudioCache.get(cacheKey);
+          ttsAudioPlayer.volume = 1;
+          ttsAudioPlayer.playbackRate = rate < 0.85 ? 0.88 : 1.0;
+          ttsAudioPlayer.play().catch(() => speakBrowserFallback(clean, rate));
           return;
         }
 
         showToast(t('voiceLoading'));
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Read clearly and naturally in Norwegian Bokmål: ${clean}` }] }],
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                temperature: 0.6,
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: voice }
-                  }
-                }
-              }
-            })
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          const b64 = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (!b64) throw new Error('No audio returned');
-          const wavUrl = pcmBase64ToWavUrl(b64, 24000);
+          const wavUrl = await fetchGeminiTtsUrl(clean, voice, rate);
           ttsAudioCache.set(cacheKey, wavUrl);
-          const audio = new Audio(wavUrl);
-          audio.playbackRate = rate < 0.85 ? 0.8 : 1.0;
-          currentAudio = audio;
-          await audio.play();
+          ttsAudioPlayer.src = wavUrl;
+          ttsAudioPlayer.volume = 1;
+          ttsAudioPlayer.playbackRate = rate < 0.85 ? 0.88 : 1.0;
+          await ttsAudioPlayer.play();
         } catch (err) {
+          showToast(`⚠️ Gemini TTS: ${String(err.message || err).slice(0, 65)}`);
           speakBrowserFallback(clean, rate);
         }
       }
