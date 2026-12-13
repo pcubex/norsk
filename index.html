@@ -519,75 +519,116 @@
   </div>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="lblSettingsTitle" class="font-bold text-lg text-slate-900 flex items-center gap-2">
-          <span>🔑</span> Підключення ШІ (Gemini API)
+          <span>⚙️</span> Налаштування ШІ та озвучення
         </h3>
         <button id="btnCloseSettings" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <p id="lblSettingsDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      <p id="lblSettingsDesc" class="text-xs text-slate-600 leading-relaxed"></p>
 
-      <div class="space-y-3">
+      <!-- Section 1: AI Assistant -->
+      <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-teal-800">🤖 ШІ-асистент (Діалог, Картки, Граматика)</div>
         <div>
           <label for="inputApiKey" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key</label>
           <div class="flex gap-1.5">
-            <input id="inputApiKey" type="password" placeholder="AIzaSy..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-teal-600" />
-            <button id="btnToggleKeyVis" type="button" class="px-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-medium"></button>
+            <input id="inputApiKey" type="password" placeholder="AIzaSy..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-teal-600" />
+            <button id="btnToggleKeyVis" type="button" class="px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-medium shrink-0"></button>
           </div>
         </div>
-
         <div>
           <label id="lblModelSelect" for="selectModel" class="block text-xs font-semibold text-slate-700 mb-1">Модель Gemini</label>
-          <select id="selectModel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-teal-600">
+          <select id="selectModel" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white outline-none focus:border-teal-600">
             <option value="gemini-3.8-flash">gemini-3.8-flash (Free Tier — Рекомендуємо / Рекомендуется)</option>
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Free Tier — Fast / Lite)</option>
             <option value="gemini-3.6-flash">gemini-3.6-flash (Free Tier)</option>
             <option value="gemini-2.5-flash">gemini-2.5-flash (Legacy / Paid)</option>
           </select>
         </div>
+      </div>
+
+      <!-- Section 2: Modular TTS Engine -->
+      <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-800">🔊 Система озвучення (TTS)</div>
+          <span id="ttsCacheStats" class="text-[11px] font-semibold text-slate-500">Кеш: 0 аудіо</span>
+        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label id="lblVoiceEngine" for="selectVoiceEngine" class="block text-xs font-semibold text-slate-700 mb-1">Озвучка (TTS)</label>
+            <label id="lblVoiceEngine" for="selectVoiceEngine" class="block text-xs font-semibold text-slate-700 mb-1">Провайдер озвучення</label>
             <select id="selectVoiceEngine" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white outline-none focus:border-teal-600">
-              <option value="gemini">✨ Gemini Neural (Реалістичний)</option>
-              <option value="browser">📱 Голос пристрою (nb-NO)</option>
+              <option value="gemini">✨ Gemini 3.8 Neural (Free Tier)</option>
+              <option value="gcloud">☁️ Google Cloud (Chirp 3 HD)</option>
+              <option value="elevenlabs">🎙️ ElevenLabs (Multilingual)</option>
+              <option value="azure">🔷 Azure Speech (nb-NO)</option>
+              <option value="browser">📱 Системний голос (nb-NO)</option>
             </select>
           </div>
           <div>
-            <label id="lblVoiceName" for="selectVoiceName" class="block text-xs font-semibold text-slate-700 mb-1">Тембр голосу (Gemini)</label>
-            <select id="selectVoiceName" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white outline-none focus:border-teal-600">
-              <option value="Kore">Kore (Теплий жіночий)</option>
-              <option value="Aoede">Aoede (М'який жіночий)</option>
-              <option value="Puck">Puck (Дружній, для дитини)</option>
-              <option value="Charon">Charon (Спокійний чоловічий)</option>
-            </select>
+            <label id="lblVoiceName" for="selectVoiceName" class="block text-xs font-semibold text-slate-700 mb-1">Голос / Тембр</label>
+            <select id="selectVoiceName" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white outline-none focus:border-teal-600"></select>
           </div>
         </div>
 
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 space-y-1">
-          <div id="lblVoiceStatusTitle" class="font-semibold text-slate-700">Статус голосу (норвезька nb-NO):</div>
-          <div id="voiceStatusInfo"></div>
+        <div id="ttsKeyWrap" class="space-y-2">
+          <div>
+            <label for="inputTtsApiKey" class="block text-xs font-semibold text-slate-700 mb-1">Окремий TTS API-ключ <span class="font-normal text-slate-400">(необов'язково для Gemini)</span></label>
+            <input id="inputTtsApiKey" type="password" placeholder="Ключ провайдера озвучення..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm outline-none focus:border-teal-600" />
+          </div>
+          <div id="ttsAzureRegionWrap" class="hidden">
+            <label for="inputAzureRegion" class="block text-xs font-semibold text-slate-700 mb-1">Azure Region (напр. northeurope, westeurope)</label>
+            <input id="inputAzureRegion" type="text" placeholder="northeurope" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm outline-none focus:border-teal-600" />
+          </div>
+          <div class="rounded-xl bg-amber-50/90 border border-amber-200 px-2.5 py-2 text-[11px] text-amber-900 leading-snug">
+            🔒 Ключі зберігаються лише локально в цьому браузері. Для публічного хостингу використовуйте окремий ключ із лімітами витрат або власний серверний проксі.
+          </div>
         </div>
 
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-          <div id="lblBackupTitle" class="text-xs font-semibold text-slate-700">💾 Резервна копія прогресу та карток</div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btnExportProgress" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors">⬇ Експорт JSON</button>
-            <label class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
-              <span id="lblImportProgress">⬆ Імпорт JSON</span>
-              <input id="inputImportProgress" type="file" accept=".json,application/json" class="hidden" />
-            </label>
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <label for="selectTtsFallback" class="text-xs font-medium text-slate-700">Резерв при помилці:</label>
+          <select id="selectTtsFallback" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium outline-none focus:border-teal-600">
+            <option value="browser">Системний голос (nb-NO)</option>
+            <option value="none">Не перемикати (показати помилку)</option>
+          </select>
+        </div>
+
+        <!-- Live TTS Test Panel -->
+        <div class="rounded-xl bg-white border border-slate-200 p-2.5 space-y-2">
+          <div class="text-[11px] font-bold text-slate-700">🎧 Тестова панель озвучення</div>
+          <div class="flex gap-1.5">
+            <input id="inputTtsTestPhrase" type="text" value="Hei! Hvordan går det i Levanger i dag?" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-teal-600" />
+            <button id="btnTestTtsVoice" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors">🔊 Тест</button>
           </div>
+          <div id="ttsTestStatus" class="text-[11px] text-slate-500 min-h-[14px]"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+          <div id="voiceStatusInfo" class="min-w-0 truncate"></div>
+          <button id="btnClearTtsCache" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-[11px] font-semibold shrink-0 transition-colors">🗑️ Очистити кеш</button>
+        </div>
+        <div id="lblVoiceStatusTitle" class="hidden"></div>
+      </div>
+
+      <!-- Section 3: Backup -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+        <div id="lblBackupTitle" class="text-xs font-semibold text-slate-700">💾 Резервна копія прогресу та карток</div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnExportProgress" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors">⬇ Експорт JSON</button>
+          <label class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
+            <span id="lblImportProgress">⬆ Імпорт JSON</span>
+            <input id="inputImportProgress" type="file" accept=".json,application/json" class="hidden" />
+          </label>
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-2">
+      <div class="flex items-center justify-between gap-2 pt-1">
         <button id="btnClearKey" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"></button>
         <div class="flex gap-2">
           <button id="btnTestKey" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition-colors"></button>
@@ -1752,6 +1793,9 @@
         model: safeGet('snakk_model', 'gemini-3.8-flash'),
         voiceEngine: safeGet('snakk_voice_engine', 'gemini'),
         voiceName: safeGet('snakk_voice_name', 'Kore'),
+        ttsApiKey: safeGet('snakk_tts_api_key', ''),
+        azureRegion: safeGet('snakk_azure_region', 'northeurope'),
+        ttsFallback: safeGet('snakk_tts_fallback', 'browser'),
         scenarioId: {
           adult: safeGet('snakk_scen_adult', 'intro_prog'),
           child: safeGet('snakk_scen_child', 'school')
@@ -1993,6 +2037,15 @@
         selectVoiceEngine: document.getElementById('selectVoiceEngine'),
         lblVoiceName: document.getElementById('lblVoiceName'),
         selectVoiceName: document.getElementById('selectVoiceName'),
+        inputTtsApiKey: document.getElementById('inputTtsApiKey'),
+        ttsAzureRegionWrap: document.getElementById('ttsAzureRegionWrap'),
+        inputAzureRegion: document.getElementById('inputAzureRegion'),
+        selectTtsFallback: document.getElementById('selectTtsFallback'),
+        inputTtsTestPhrase: document.getElementById('inputTtsTestPhrase'),
+        btnTestTtsVoice: document.getElementById('btnTestTtsVoice'),
+        ttsTestStatus: document.getElementById('ttsTestStatus'),
+        ttsCacheStats: document.getElementById('ttsCacheStats'),
+        btnClearTtsCache: document.getElementById('btnClearTtsCache'),
         lblVoiceStatusTitle: document.getElementById('lblVoiceStatusTitle'),
         voiceStatusInfo: document.getElementById('voiceStatusInfo'),
         btnClearKey: document.getElementById('btnClearKey'),
@@ -2037,6 +2090,45 @@
         window.speechSynthesis.onvoiceschanged = loadVoices;
       }
 
+      const TTS_PROVIDER_VOICES = {
+        gemini: [
+          { id: 'Kore', label: 'Kore (Теплий жіночий)' },
+          { id: 'Aoede', label: "Aoede (М'який жіночий)" },
+          { id: 'Puck', label: 'Puck (Дружній, для дитини)' },
+          { id: 'Charon', label: 'Charon (Спокійний чоловічий)' }
+        ],
+        gcloud: [
+          { id: 'nb-NO-Chirp3-HD-Aoede', label: 'Chirp 3 HD — Aoede (Жін.)' },
+          { id: 'nb-NO-Chirp3-HD-Kore', label: 'Chirp 3 HD — Kore (Жін.)' },
+          { id: 'nb-NO-Chirp3-HD-Fenrir', label: 'Chirp 3 HD — Fenrir (Чол.)' },
+          { id: 'nb-NO-Wavenet-A', label: 'WaveNet A (Жіночий)' },
+          { id: 'nb-NO-Wavenet-B', label: 'WaveNet B (Чоловічий)' }
+        ],
+        elevenlabs: [
+          { id: '21m00Tcm4TlvDq8ikWAM', label: 'Rachel (Універсальний)' },
+          { id: 'EXAVITQu4vr4xnSDxMaL', label: 'Bella (М’який)' },
+          { id: 'ErXwobaYiN019PkySvjV', label: 'Antoni (Чоловічий)' },
+          { id: 'pNInz6obpgDQGcFmaJgB', label: 'Adam (Чіткий)' }
+        ],
+        azure: [
+          { id: 'nb-NO-PernilleNeural', label: 'Pernille Neural (Жіночий)' },
+          { id: 'nb-NO-IselinNeural', label: 'Iselin Neural (Молодіжний)' },
+          { id: 'nb-NO-FinnNeural', label: 'Finn Neural (Чоловічий)' }
+        ],
+        browser: [
+          { id: 'system', label: 'Системний голос nb-NO' }
+        ]
+      };
+
+      function populateVoiceSelect(provider, selectedVoice) {
+        const list = TTS_PROVIDER_VOICES[provider] || TTS_PROVIDER_VOICES.gemini;
+        el.selectVoiceName.innerHTML = list.map(v => `<option value="${v.id}">${v.label}</option>`).join('');
+        const match = list.some(v => v.id === selectedVoice);
+        el.selectVoiceName.value = match ? selectedVoice : list[0].id;
+        el.ttsAzureRegionWrap.classList.toggle('hidden', provider !== 'azure');
+      }
+
+      // L1 memory Map + L2 persistent IndexedDB audio cache
       const ttsAudioCache = new Map();
       const ttsAudioPlayer = new Audio();
       ttsAudioPlayer.playsInline = true;
@@ -2052,16 +2144,87 @@
         } catch (e) {}
       }
 
-      function audioBase64ToUrl(base64Data, mimeType = '', sampleRate = 24000) {
+      function openTtsDb() {
+        return new Promise((resolve) => {
+          if (!('indexedDB' in window)) return resolve(null);
+          try {
+            const req = indexedDB.open('snakk_tts_db', 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('audio_cache')) {
+                db.createObjectStore('audio_cache', { keyPath: 'key' });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+      }
+
+      async function idbGetAudio(key) {
+        const db = await openTtsDb();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('audio_cache', 'readonly');
+            const req = tx.objectStore('audio_cache').get(key);
+            req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+      }
+
+      async function idbPutAudio(key, blob) {
+        const db = await openTtsDb();
+        if (!db) return;
+        try {
+          const tx = db.transaction('audio_cache', 'readwrite');
+          tx.objectStore('audio_cache').put({ key, blob, ts: Date.now() });
+        } catch (e) {}
+      }
+
+      async function refreshTtsCacheStats() {
+        if (!el.ttsCacheStats) return;
+        const db = await openTtsDb();
+        if (!db) {
+          el.ttsCacheStats.textContent = `Кеш: ${ttsAudioCache.size}`;
+          return;
+        }
+        try {
+          const tx = db.transaction('audio_cache', 'readonly');
+          const req = tx.objectStore('audio_cache').count();
+          req.onsuccess = () => {
+            el.ttsCacheStats.textContent = state.lang === 'ru' ? `Офлайн-кеш: ${req.result} аудио` : `Офлайн-кеш: ${req.result} аудіо`;
+          };
+        } catch (e) {}
+      }
+
+      async function clearTtsCache() {
+        ttsAudioCache.forEach(url => { try { URL.revokeObjectURL(url); } catch (e) {} });
+        ttsAudioCache.clear();
+        const db = await openTtsDb();
+        if (db) {
+          await new Promise(res => {
+            try {
+              const tx = db.transaction('audio_cache', 'readwrite');
+              const req = tx.objectStore('audio_cache').clear();
+              req.onsuccess = res;
+              req.onerror = res;
+            } catch (e) { res(); }
+          });
+        }
+        await refreshTtsCacheStats();
+        showToast(state.lang === 'ru' ? 'Аудиокеш очищен' : 'Аудіокеш очищено');
+      }
+
+      function audioBase64ToBlob(base64Data, mimeType = '', sampleRate = 24000) {
         const binStr = atob(base64Data);
         const len = binStr.length;
-        // Gemini 3.8 TTS returns complete WAV (starts with RIFF -> UklGR in base64)
-        if (base64Data.startsWith('UklGR') || (mimeType && mimeType.includes('wav'))) {
+        if (base64Data.startsWith('UklGR') || (mimeType && (mimeType.includes('wav') || mimeType.includes('mp3') || mimeType.includes('mpeg')))) {
           const rawBytes = new Uint8Array(len);
           for (let i = 0; i < len; i++) rawBytes[i] = binStr.charCodeAt(i);
-          return URL.createObjectURL(new Blob([rawBytes], { type: 'audio/wav' }));
+          return new Blob([rawBytes], { type: mimeType || 'audio/wav' });
         }
-        // Raw headerless 24kHz 16-bit mono PCM (legacy 2.5 TTS)
         const buffer = new ArrayBuffer(44 + len);
         const view = new DataView(buffer);
         const writeStr = (offset, str) => {
@@ -2082,7 +2245,7 @@
         view.setUint32(40, len, true);
         const bytes = new Uint8Array(buffer, 44);
         for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
-        return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+        return new Blob([buffer], { type: 'audio/wav' });
       }
 
       function speakBrowserFallback(cleanText, rate = 0.95) {
@@ -2100,120 +2263,203 @@
         window.speechSynthesis.speak(utter);
       }
 
-      async function fetchGeminiTtsUrl(clean, voice, rate) {
-        const key = state.apiKey.trim();
-        const styleText = rate < 0.85
-          ? 'Speak slowly, clearly and naturally in Norwegian Bokmål'
-          : 'Speak clearly and naturally in Norwegian Bokmål';
+      const TTS_PROVIDERS = {
+        async gemini(clean, voice, rate, cfg) {
+          const key = (cfg.ttsApiKey || cfg.apiKey || '').trim();
+          if (!key) throw new Error('Не вказано Gemini API-ключ');
+          const styleText = rate < 0.85
+            ? 'Speak slowly, clearly and naturally in Norwegian Bokmål'
+            : 'Speak clearly and naturally in Norwegian Bokmål';
 
-        // 1. Gemini 3.8 TTS via Interactions API (Free Tier supported)
-        for (const ttsModel of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']) {
-          try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(key)}`, {
+          for (const ttsModel of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']) {
+            try {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(key)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  model: ttsModel,
+                  store: false,
+                  input: [{
+                    type: 'user_input',
+                    content: [{
+                      type: 'text',
+                      text: clean,
+                      annotations: [{ type: 'speech_metadata', style: styleText }]
+                    }]
+                  }],
+                  response_format: { type: 'audio' },
+                  generation_config: { speech_config: [{ voice }] }
+                })
+              });
+              if (res.ok) {
+                const data = await res.json();
+                const outAudio = data?.output_audio || (Array.isArray(data?.outputs) ? data.outputs.find(o => o?.data || o?.type === 'audio') : null);
+                if (outAudio?.data) return audioBase64ToBlob(outAudio.data, outAudio?.mime_type || 'audio/wav', 24000);
+              }
+            } catch (e) {}
+          }
+
+          let lastErr = 'Gemini TTS unavailable';
+          for (const m of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts']) {
+            const isLegacy = m.startsWith('gemini-2.5');
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                model: ttsModel,
-                store: false,
-                input: [{
-                  type: 'user_input',
-                  content: [{
-                    type: 'text',
-                    text: clean,
-                    annotations: [{ type: 'speech_metadata', style: styleText }]
-                  }]
-                }],
-                response_format: { type: 'audio' },
-                generation_config: { speech_config: [{ voice }] }
+              body: JSON.stringify(isLegacy ? {
+                contents: [{ parts: [{ text: `Read clearly in Norwegian Bokmål: ${clean}` }] }],
+                generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
+              } : {
+                contents: [{ role: 'user', parts: [{ text: clean, speechMetadata: { style: styleText } }] }],
+                generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
               })
             });
-            if (res.ok) {
-              const data = await res.json();
-              const outAudio = data?.output_audio || (Array.isArray(data?.outputs) ? data.outputs.find(o => o?.data || o?.type === 'audio') : null);
-              const b64 = outAudio?.data;
-              if (b64) return audioBase64ToUrl(b64, outAudio?.mime_type || 'audio/wav', 24000);
+            if (!res.ok) {
+              const ej = await res.json().catch(() => ({}));
+              lastErr = ej?.error?.message || `HTTP ${res.status}`;
+              continue;
             }
-          } catch (e) {}
-        }
+            const data = await res.json();
+            const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+            if (part?.data) return audioBase64ToBlob(part.data, part.mimeType || '', 24000);
+          }
+          throw new Error(lastErr);
+        },
 
-        // 2. Fallback to generateContent endpoint (3.8 & legacy 2.5)
-        const gcModels = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
-        let lastErr = 'TTS unavailable';
-        for (const m of gcModels) {
-          const isLegacy = m.startsWith('gemini-2.5');
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`;
-          const body = isLegacy
-            ? {
-                contents: [{ parts: [{ text: `Read clearly in Norwegian Bokmål: ${clean}` }] }],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
-                }
-              }
-            : {
-                contents: [{ role: 'user', parts: [{ text: clean, speechMetadata: { style: styleText } }] }],
-                generationConfig: {
-                  responseModalities: ['AUDIO'],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
-                }
-              };
-          const res = await fetch(url, {
+        async gcloud(clean, voice, rate, cfg) {
+          const key = (cfg.ttsApiKey || '').trim();
+          if (!key) throw new Error('Вкажіть TTS API-ключ Google Cloud');
+          const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
+            body: JSON.stringify({
+              input: { text: clean },
+              voice: { languageCode: 'nb-NO', name: voice },
+              audioConfig: { audioEncoding: 'MP3', speakingRate: rate < 0.85 ? 0.78 : 1.0 }
+            })
           });
           if (!res.ok) {
-            const errJson = await res.json().catch(() => ({}));
-            lastErr = errJson?.error?.message || `HTTP ${res.status}`;
-            continue;
+            const ej = await res.json().catch(() => ({}));
+            throw new Error(ej?.error?.message || `Google Cloud HTTP ${res.status}`);
           }
           const data = await res.json();
-          const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-          if (part?.data) {
-            return audioBase64ToUrl(part.data, part.mimeType || '', 24000);
-          }
-        }
-        throw new Error(lastErr);
-      }
+          if (!data.audioContent) throw new Error('No audioContent returned');
+          return audioBase64ToBlob(data.audioContent, 'audio/mp3');
+        },
 
-      async function speakNorwegian(text, rate = 0.95) {
+        async elevenlabs(clean, voice, rate, cfg) {
+          const key = (cfg.ttsApiKey || '').trim();
+          if (!key) throw new Error('Вкажіть API-ключ ElevenLabs');
+          const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'xi-api-key': key },
+            body: JSON.stringify({
+              text: clean,
+              model_id: 'eleven_multilingual_v2',
+              voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: rate < 0.85 ? 0.82 : 1.0 }
+            })
+          });
+          if (!res.ok) {
+            const ej = await res.json().catch(() => ({}));
+            throw new Error(ej?.detail?.message || `ElevenLabs HTTP ${res.status}`);
+          }
+          return await res.blob();
+        },
+
+        async azure(clean, voice, rate, cfg) {
+          const key = (cfg.ttsApiKey || '').trim();
+          const region = (cfg.azureRegion || 'northeurope').trim();
+          if (!key) throw new Error('Вкажіть ключ Azure Speech');
+          const safeXml = clean.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const prosodyRate = rate < 0.85 ? '-20%' : '0%';
+          const ssml = `<speak version="1.0" xml:lang="nb-NO"><voice name="${voice}"><prosody rate="${prosodyRate}">${safeXml}</prosody></voice></speak>`;
+          const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+            method: 'POST',
+            headers: {
+              'Ocp-Apim-Subscription-Key': key,
+              'Content-Type': 'application/ssml+xml',
+              'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3'
+            },
+            body: ssml
+          });
+          if (!res.ok) throw new Error(`Azure Speech HTTP ${res.status}`);
+          return await res.blob();
+        }
+      };
+
+      async function speakNorwegian(text, rate = 0.95, overrideCfg = null) {
         const clean = text.replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
-        if (!clean) return;
+        if (!clean) return { source: 'none' };
 
         ttsAudioPlayer.pause();
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
-        const useGeminiTts = state.voiceEngine === 'gemini' && state.apiKey && state.apiKey.trim().length > 10;
-        if (!useGeminiTts) {
+        const cfg = overrideCfg || {
+          provider: state.voiceEngine,
+          voice: state.voiceName,
+          apiKey: state.apiKey,
+          ttsApiKey: state.ttsApiKey,
+          azureRegion: state.azureRegion,
+          fallback: state.ttsFallback
+        };
+
+        const provider = cfg.provider || 'browser';
+        if (provider === 'browser') {
           speakBrowserFallback(clean, rate);
-          return;
+          return { source: 'browser' };
+        }
+        if (provider === 'gemini' && !(cfg.ttsApiKey || cfg.apiKey || '').trim()) {
+          if (cfg.fallback !== 'none') speakBrowserFallback(clean, rate);
+          return { source: 'browser' };
         }
 
-        // Unlock HTMLAudio synchronously during user tap for iOS Safari
         unlockTtsPlayer();
 
-        const voice = state.mode === 'child' && state.voiceName === 'Kore' ? 'Puck' : state.voiceName;
+        let voice = cfg.voice || 'Kore';
+        if (provider === 'gemini' && state.mode === 'child' && voice === 'Kore') voice = 'Puck';
         const speedTag = rate < 0.85 ? 'slow' : 'norm';
-        const cacheKey = `${voice}::${speedTag}::${clean}`;
-        if (ttsAudioCache.has(cacheKey)) {
-          ttsAudioPlayer.src = ttsAudioCache.get(cacheKey);
+        const cacheKey = `${provider}|${voice}|nb-NO|${speedTag}|${clean}`;
+
+        const playBlobUrl = async (url) => {
+          ttsAudioPlayer.src = url;
           ttsAudioPlayer.volume = 1;
-          ttsAudioPlayer.playbackRate = rate < 0.85 ? 0.88 : 1.0;
-          ttsAudioPlayer.play().catch(() => speakBrowserFallback(clean, rate));
-          return;
+          ttsAudioPlayer.playbackRate = provider === 'gemini' && rate < 0.85 ? 0.88 : 1.0;
+          await ttsAudioPlayer.play();
+        };
+
+        // 1. L1 memory cache
+        if (ttsAudioCache.has(cacheKey)) {
+          try {
+            await playBlobUrl(ttsAudioCache.get(cacheKey));
+            return { source: 'cache-mem' };
+          } catch (e) {}
+        }
+
+        // 2. L2 persistent IndexedDB cache (works offline!)
+        const cachedBlob = await idbGetAudio(cacheKey);
+        if (cachedBlob) {
+          const url = URL.createObjectURL(cachedBlob);
+          ttsAudioCache.set(cacheKey, url);
+          try {
+            await playBlobUrl(url);
+            return { source: 'cache-idb' };
+          } catch (e) {}
         }
 
         showToast(t('voiceLoading'));
         try {
-          const wavUrl = await fetchGeminiTtsUrl(clean, voice, rate);
-          ttsAudioCache.set(cacheKey, wavUrl);
-          ttsAudioPlayer.src = wavUrl;
-          ttsAudioPlayer.volume = 1;
-          ttsAudioPlayer.playbackRate = rate < 0.85 ? 0.88 : 1.0;
-          await ttsAudioPlayer.play();
+          const synth = TTS_PROVIDERS[provider];
+          if (!synth) throw new Error(`Unknown TTS provider: ${provider}`);
+          const blob = await synth(clean, voice, rate, cfg);
+          await idbPutAudio(cacheKey, blob);
+          const url = URL.createObjectURL(blob);
+          ttsAudioCache.set(cacheKey, url);
+          await playBlobUrl(url);
+          return { source: 'api' };
         } catch (err) {
-          showToast(`⚠️ Gemini TTS: ${String(err.message || err).slice(0, 65)}`);
-          speakBrowserFallback(clean, rate);
+          const msg = `⚠️ TTS (${provider}): ${String(err.message || err).slice(0, 70)}`;
+          showToast(msg);
+          if (cfg.fallback !== 'none') speakBrowserFallback(clean, rate);
+          return { source: 'error', error: err.message || String(err) };
         }
       }
 
@@ -3931,8 +4177,13 @@
         el.selectModel.value = state.model;
         if (!el.selectModel.value) el.selectModel.value = 'gemini-3.8-flash';
         el.selectVoiceEngine.value = state.voiceEngine;
-        el.selectVoiceName.value = state.voiceName;
+        populateVoiceSelect(state.voiceEngine, state.voiceName);
+        el.inputTtsApiKey.value = state.ttsApiKey || '';
+        el.inputAzureRegion.value = state.azureRegion || 'northeurope';
+        el.selectTtsFallback.value = state.ttsFallback || 'browser';
+        el.ttsTestStatus.textContent = '';
         loadVoices();
+        refreshTtsCacheStats();
         el.settingsModal.classList.remove('hidden');
       }
       function closeSettings() {
@@ -4704,18 +4955,53 @@
         el.btnToggleKeyVis.textContent = isPwd ? t('hide') : t('show');
       });
 
+      el.selectVoiceEngine.addEventListener('change', () => {
+        populateVoiceSelect(el.selectVoiceEngine.value, '');
+      });
+
+      el.btnClearTtsCache.addEventListener('click', clearTtsCache);
+
+      el.btnTestTtsVoice.addEventListener('click', async () => {
+        const phrase = (el.inputTtsTestPhrase.value || 'Hei! Hvordan går det i dag?').trim();
+        el.ttsTestStatus.textContent = state.lang === 'ru' ? '⏳ Синтез речи...' : '⏳ Озвучуємо...';
+        const res = await speakNorwegian(phrase, 0.95, {
+          provider: el.selectVoiceEngine.value,
+          voice: el.selectVoiceName.value,
+          apiKey: el.inputApiKey.value.trim(),
+          ttsApiKey: el.inputTtsApiKey.value.trim(),
+          azureRegion: el.inputAzureRegion.value.trim() || 'northeurope',
+          fallback: el.selectTtsFallback.value
+        });
+        if (res.source === 'api') {
+          el.ttsTestStatus.textContent = '✅ Озвучено через API і збережено в офлайн-кеш!';
+          refreshTtsCacheStats();
+        } else if (res.source === 'cache-mem' || res.source === 'cache-idb') {
+          el.ttsTestStatus.textContent = '⚡ Відтворено миттєво з офлайн-кешу (0 витрат ліміту).';
+        } else if (res.source === 'browser') {
+          el.ttsTestStatus.textContent = '📱 Відтворено системним голосом пристрою (nb-NO).';
+        } else {
+          el.ttsTestStatus.textContent = `❌ ${res.error || 'Помилка синтезу'}`;
+        }
+      });
+
       el.btnSaveSettings.addEventListener('click', () => {
         state.apiKey = el.inputApiKey.value.trim();
         state.model = el.selectModel.value;
         state.voiceEngine = el.selectVoiceEngine.value;
         state.voiceName = el.selectVoiceName.value;
+        state.ttsApiKey = el.inputTtsApiKey.value.trim();
+        state.azureRegion = el.inputAzureRegion.value.trim() || 'northeurope';
+        state.ttsFallback = el.selectTtsFallback.value;
         safeSet('snakk_api_key', state.apiKey);
         safeSet('snakk_model', state.model);
         safeSet('snakk_voice_engine', state.voiceEngine);
         safeSet('snakk_voice_name', state.voiceName);
+        safeSet('snakk_tts_api_key', state.ttsApiKey);
+        safeSet('snakk_azure_region', state.azureRegion);
+        safeSet('snakk_tts_fallback', state.ttsFallback);
         renderApiStatus();
         closeSettings();
-        showToast(state.apiKey ? t('tKeySaved') : t('tKeyDemo'));
+        showToast(state.apiKey || state.ttsApiKey ? t('tKeySaved') : t('tKeyDemo'));
       });
 
       el.btnClearKey.addEventListener('click', () => {
