@@ -111,6 +111,11 @@
           </button>
         </div>
 
+        <button id="btnHeaderGoogle" type="button" title="Google Акаунт і синхронізація" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors bg-white hover:bg-slate-50 border-slate-200">
+          <span id="hdrGoogleAvatarWrap" class="w-4 h-4 rounded-full bg-slate-100 text-[10px] font-bold text-slate-700 flex items-center justify-center overflow-hidden shrink-0">G</span>
+          <span id="hdrGoogleLabel" class="hidden sm:inline max-w-[90px] truncate text-slate-700">Увійти</span>
+        </button>
+
         <button id="btnOpenSettings" type="button" title="Налаштування API" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors bg-white hover:bg-slate-50 border-slate-200">
           <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i>
@@ -687,18 +692,35 @@
       </div>
 
       <!-- Section 3: Google Drive Sync -->
-      <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+      <div id="gdriveSettingsBox" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <div class="text-xs font-bold uppercase tracking-wider text-sky-800">☁️ Синхронізація з Google Drive</div>
-          <span class="text-[10px] font-semibold text-slate-400">v17</span>
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-800">☁️ Google Акаунт і Drive</div>
+          <span class="text-[10px] font-semibold text-slate-400">v20</span>
         </div>
-        <input id="inputGoogleClientId" type="text" placeholder="Google OAuth Client ID (...apps.googleusercontent.com)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-teal-600" />
+        <div id="gdriveProfileCard" class="hidden flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-emerald-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="gdriveUserAvatar" src="" alt="" referrerpolicy="no-referrer" class="w-8 h-8 rounded-full bg-slate-100 object-cover shrink-0 hidden" />
+            <div class="min-w-0">
+              <div id="gdriveUserName" class="text-xs font-bold text-slate-800 truncate"></div>
+              <div id="gdriveUserEmail" class="text-[11px] text-slate-500 truncate"></div>
+            </div>
+          </div>
+          <button id="btnGdriveSignOut" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 shrink-0">Вийти</button>
+        </div>
+        <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
+          <input id="chkIncludeTtsCache" type="checkbox" checked class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+          <span>Синхронізувати озвучені фрази (аудіокеш IndexedDB)</span>
+        </label>
         <div class="flex flex-wrap gap-1.5">
           <button id="btnGdriveSignIn" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-800 transition-colors">🔑 Увійти через Google</button>
           <button id="btnGdrivePush" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition-colors disabled:opacity-40" disabled>☁️ Зберегти</button>
           <button id="btnGdrivePull" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors disabled:opacity-40" disabled>⬇️ Завантажити</button>
         </div>
-        <div id="gdriveStatus" class="text-[11px] text-slate-500 leading-snug">Зберігає прогрес у приховану папку додатка на вашому Google Диску.</div>
+        <div id="gdriveStatus" class="text-[11px] text-slate-500 leading-snug">Зберігає прогрес, створені картки та озвучку у приховану папку додатка на Google Диску.</div>
+        <details class="text-[11px] text-slate-500">
+          <summary class="cursor-pointer hover:text-slate-700 font-medium">Додатково: власний OAuth Client ID</summary>
+          <input id="inputGoogleClientId" type="text" placeholder="Google OAuth Client ID (...apps.googleusercontent.com)" class="mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-teal-600" />
+        </details>
       </div>
 
       <!-- Section 4: Backup & Updates -->
@@ -745,11 +767,26 @@
           return key in memoryFallback ? memoryFallback[key] : fallback;
         }
       }
+      const PROGRESS_SYNC_KEYS = new Set([
+        'snakk_stars_adult', 'snakk_stars_child',
+        'snakk_words_adult', 'snakk_words_child',
+        'snakk_gen_adult', 'snakk_gen_child',
+        'snakk_lessons_adult', 'snakk_lessons_child',
+        'snakk_plan_adult', 'snakk_plan_child',
+        'snakk_streak_adult', 'snakk_streak_child',
+        'snakk_daily_adult', 'snakk_daily_child',
+        'snakk_srs_v1'
+      ]);
+      let isApplyingRemoteSync = false;
+
       function safeSet(key, val) {
         try {
           localStorage.setItem(key, val);
         } catch (e) {
           memoryFallback[key] = val;
+        }
+        if (!isApplyingRemoteSync && PROGRESS_SYNC_KEYS.has(key) && typeof scheduleAutoDriveSync === 'function') {
+          scheduleAutoDriveSync(false);
         }
       }
       function safeRemove(key) {
@@ -1969,6 +2006,15 @@
         btnCheckSwUpdate: document.getElementById('btnCheckSwUpdate'),
         swUpdateBanner: document.getElementById('swUpdateBanner'),
         btnSwReload: document.getElementById('btnSwReload'),
+        btnHeaderGoogle: document.getElementById('btnHeaderGoogle'),
+        hdrGoogleAvatarWrap: document.getElementById('hdrGoogleAvatarWrap'),
+        hdrGoogleLabel: document.getElementById('hdrGoogleLabel'),
+        gdriveProfileCard: document.getElementById('gdriveProfileCard'),
+        gdriveUserAvatar: document.getElementById('gdriveUserAvatar'),
+        gdriveUserName: document.getElementById('gdriveUserName'),
+        gdriveUserEmail: document.getElementById('gdriveUserEmail'),
+        btnGdriveSignOut: document.getElementById('btnGdriveSignOut'),
+        chkIncludeTtsCache: document.getElementById('chkIncludeTtsCache'),
         inputGoogleClientId: document.getElementById('inputGoogleClientId'),
         btnGdriveSignIn: document.getElementById('btnGdriveSignIn'),
         btnGdrivePush: document.getElementById('btnGdrivePush'),
@@ -2301,12 +2347,15 @@
         });
       }
 
-      async function idbPutAudio(key, blob) {
+      async function idbPutAudio(key, blob, skipSync = false) {
         const db = await openTtsDb();
         if (!db) return;
         try {
           const tx = db.transaction('audio_cache', 'readwrite');
           tx.objectStore('audio_cache').put({ key, blob, ts: Date.now() });
+          if (!skipSync && typeof scheduleAutoDriveSync === 'function') {
+            scheduleAutoDriveSync(true);
+          }
         } catch (e) {}
       }
 
@@ -2390,17 +2439,58 @@
         window.speechSynthesis.speak(utter);
       }
 
+      const PROXY_WORKER_URL = 'https://snakknorsk-proxy.pcubex.workers.dev';
+      let gdriveAccessToken = '';
+      let proxyStatus = { checked: false, ok: false, hasGemini: false, hasCloudTts: false, error: '' };
+
+      function hasGeminiAccess() {
+        return Boolean((state.apiKey && state.apiKey.trim().length > 10) || (gdriveAccessToken && proxyStatus.hasGemini));
+      }
+
+      function hasCloudTtsAccess() {
+        return Boolean((state.ttsApiKey && state.ttsApiKey.trim().length > 10) || (gdriveAccessToken && proxyStatus.hasCloudTts));
+      }
+
+      async function geminiRawFetch(path, opts, explicitKey = '') {
+        const key = (explicitKey || state.apiKey || '').trim();
+        if (key && (explicitKey || !(gdriveAccessToken && proxyStatus.hasGemini))) {
+          const sep = path.includes('?') ? '&' : '?';
+          return fetch(`https://generativelanguage.googleapis.com${path}${sep}key=${encodeURIComponent(key)}`, opts);
+        }
+        if (gdriveAccessToken && proxyStatus.hasGemini) {
+          return fetch(`${PROXY_WORKER_URL}/gemini${path}`, {
+            ...opts,
+            headers: { ...(opts?.headers || {}), 'X-Google-Token': gdriveAccessToken }
+          });
+        }
+        throw new Error('Не вказано Gemini API-ключ');
+      }
+
+      async function cloudTtsFetch(opts, explicitKey = '') {
+        const key = (explicitKey || '').trim();
+        if (key && !(gdriveAccessToken && proxyStatus.hasCloudTts)) {
+          return fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, opts);
+        }
+        if (gdriveAccessToken && proxyStatus.hasCloudTts) {
+          return fetch(`${PROXY_WORKER_URL}/tts`, {
+            ...opts,
+            headers: { ...(opts?.headers || {}), 'X-Google-Token': gdriveAccessToken }
+          });
+        }
+        throw new Error('Вкажіть TTS API-ключ Google Cloud');
+      }
+
       const TTS_PROVIDERS = {
         async gemini(clean, voice, rate, cfg) {
           const key = (cfg.ttsApiKey || cfg.apiKey || '').trim();
-          if (!key) throw new Error('Не вказано Gemini API-ключ');
+          if (!key && !(gdriveAccessToken && proxyStatus.hasGemini)) throw new Error('Не вказано Gemini API-ключ');
           const styleText = rate < 0.85
             ? 'Speak slowly, clearly and naturally in Norwegian Bokmål'
             : 'Speak clearly and naturally in Norwegian Bokmål';
 
           for (const ttsModel of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']) {
             try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(key)}`, {
+              const res = await geminiRawFetch('/v1beta/interactions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -2429,7 +2519,7 @@
           let lastErr = 'Gemini TTS unavailable';
           for (const m of ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts']) {
             const isLegacy = m.startsWith('gemini-2.5');
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+            const res = await geminiRawFetch(`/v1beta/models/${m}:generateContent`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(isLegacy ? {
@@ -2454,8 +2544,8 @@
 
         async gcloud(clean, voice, rate, cfg) {
           const key = (cfg.ttsApiKey || '').trim();
-          if (!key) throw new Error('Вкажіть TTS API-ключ Google Cloud');
-          const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+          if (!key && !(gdriveAccessToken && proxyStatus.hasCloudTts)) throw new Error('Вкажіть TTS API-ключ Google Cloud');
+          const res = await cloudTtsFetch({
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2463,7 +2553,7 @@
               voice: { languageCode: 'nb-NO', name: voice },
               audioConfig: { audioEncoding: 'MP3', speakingRate: rate < 0.85 ? 0.78 : 1.0 }
             })
-          });
+          }, key);
           if (!res.ok) {
             const ej = await res.json().catch(() => ({}));
             throw new Error(ej?.error?.message || `Google Cloud HTTP ${res.status}`);
@@ -2885,8 +2975,7 @@
         }));
         history.push({ role: 'user', parts: [{ text: userText }] });
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-        const res = await fetch(url, {
+        const res = await geminiRawFetch(`/v1beta/models/${encodeURIComponent(state.model)}:generateContent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2917,8 +3006,7 @@
 Верни ИСКЛЮЧИТЕЛЬНО JSON-массив из 8 объектов без markdown:
 [{"no": "слово или короткая фраза на норвежском", "tr": "перевод ${trLang}", "ex": "короткое предложение-пример на норвежском с этим словом", "emoji": "1 уместный эмодзи"}]`;
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-        const res = await fetch(url, {
+        const res = await geminiRawFetch(`/v1beta/models/${encodeURIComponent(state.model)}:generateContent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -3115,7 +3203,7 @@
       }
 
       function renderApiStatus() {
-        const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 10);
+        const hasKey = hasGeminiAccess();
         if (hasKey) {
           el.apiDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
           el.apiStatusLabel.textContent = t('apiActive');
@@ -3770,7 +3858,7 @@
       function renderHome() {
         const isChild = state.mode === 'child';
         const isRu = state.lang === 'ru';
-        const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 10);
+        const hasKey = hasGeminiAccess();
         const totalLessons = isChild ? CHILD_LESSONS.length : NOW_CHAPTERS.length;
         const doneCount = state.completedLessons[state.mode].length;
         const savedCount = state.savedWords[state.mode].length;
@@ -4314,7 +4402,7 @@
 
         try {
           let reply;
-          if (state.apiKey && state.apiKey.trim().length > 10) {
+          if (hasGeminiAccess()) {
             reply = await callGemini(clean);
           } else {
             await new Promise(r => setTimeout(r, 450));
@@ -4881,9 +4969,9 @@
             el.listenScriptBox.classList.remove('hidden');
             addStar(1);
             trackActivity('game');
-          } else if (state.apiKey && state.apiKey.trim().length > 10) {
+          } else if (hasGeminiAccess()) {
             try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+              const res = await geminiRawFetch(`/v1beta/models/${encodeURIComponent(state.model)}:generateContent`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -5047,8 +5135,7 @@
 Верни ТОЛЬКО JSON:
 {"no": "слово на норвежском (с артиклем en/ei/et если существительное)", "tr": "перевод (${trLang})", "grammar": "часть речи, род или формы (напр. en bil - bilen - biler)", "ex": "один простой пример предложения на норвежском"}`;
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-          const res = await fetch(url, {
+          const res = await geminiRawFetch(`/v1beta/models/${encodeURIComponent(state.model)}:generateContent`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
@@ -5220,6 +5307,116 @@
         renderCourse();
       }
 
+      function mergeWordArrays(a, b) {
+        const map = new Map();
+        [...(a || []), ...(b || [])].forEach(w => {
+          if (!w || !w.no) return;
+          const k = String(w.no).trim().toLowerCase();
+          if (!map.has(k)) map.set(k, w);
+        });
+        return Array.from(map.values());
+      }
+
+      function mergeDeckArrays(a, b) {
+        const map = new Map();
+        [...(a || []), ...(b || [])].forEach(d => {
+          if (!d) return;
+          const k = String(d.id || d.title || d.topic || Math.random());
+          if (!map.has(k)) {
+            map.set(k, d);
+          } else {
+            const prev = map.get(k);
+            map.set(k, { ...prev, ...d, cards: mergeWordArrays(prev.cards, d.cards) });
+          }
+        });
+        return Array.from(map.values());
+      }
+
+      function mergeDailyObj(a, b) {
+        const out = { ...(a || {}) };
+        Object.entries(b || {}).forEach(([dt, val]) => {
+          if (typeof val === 'number') {
+            out[dt] = Math.max(Number(out[dt] || 0), val);
+          } else if (val && typeof val === 'object') {
+            const prev = out[dt] && typeof out[dt] === 'object' ? out[dt] : {};
+            const merged = { ...prev };
+            Object.entries(val).forEach(([k, v]) => {
+              merged[k] = typeof v === 'number' ? Math.max(Number(prev[k] || 0), v) : v;
+            });
+            out[dt] = merged;
+          }
+        });
+        return out;
+      }
+
+      function mergeProgressSnapshot(remote) {
+        if (!remote || typeof remote !== 'object') return buildProgressSnapshot();
+        const local = buildProgressSnapshot();
+        const mergeUnique = (x, y) => Array.from(new Set([...(x || []), ...(y || [])]));
+        const mergeStreak = (s1, s2) => {
+          const a = s1 || { count: 0, lastDate: '' };
+          const b = s2 || { count: 0, lastDate: '' };
+          if ((b.lastDate || '') > (a.lastDate || '')) return b;
+          if ((a.lastDate || '') > (b.lastDate || '')) return a;
+          return { count: Math.max(Number(a.count || 0), Number(b.count || 0)), lastDate: a.lastDate || b.lastDate || '' };
+        };
+        let srsMerged = {};
+        try {
+          const lSrs = JSON.parse(local.srsRaw || '{}');
+          const rSrs = JSON.parse(remote.srsRaw || '{}');
+          srsMerged = { ...rSrs };
+          Object.entries(lSrs).forEach(([k, lv]) => {
+            const rv = srsMerged[k];
+            if (!rv || Number(lv?.reps || 0) > Number(rv?.reps || 0) || Number(lv?.due || 0) > Number(rv?.due || 0)) {
+              srsMerged[k] = lv;
+            }
+          });
+        } catch (e) {}
+
+        const merged = {
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          lang: local.lang || remote.lang,
+          mode: local.mode || remote.mode,
+          stars: {
+            adult: Math.max(Number(local.stars?.adult || 0), Number(remote.stars?.adult || 0)),
+            child: Math.max(Number(local.stars?.child || 0), Number(remote.stars?.child || 0))
+          },
+          savedWords: {
+            adult: mergeWordArrays(local.savedWords?.adult, remote.savedWords?.adult),
+            child: mergeWordArrays(local.savedWords?.child, remote.savedWords?.child)
+          },
+          generatedDecks: {
+            adult: mergeDeckArrays(local.generatedDecks?.adult, remote.generatedDecks?.adult),
+            child: mergeDeckArrays(local.generatedDecks?.child, remote.generatedDecks?.child)
+          },
+          completedLessons: {
+            adult: mergeUnique(local.completedLessons?.adult, remote.completedLessons?.adult),
+            child: mergeUnique(local.completedLessons?.child, remote.completedLessons?.child)
+          },
+          studyPlanDone: {
+            adult: mergeUnique(local.studyPlanDone?.adult, remote.studyPlanDone?.adult),
+            child: mergeUnique(local.studyPlanDone?.child, remote.studyPlanDone?.child)
+          },
+          streak: {
+            adult: mergeStreak(local.streak?.adult, remote.streak?.adult),
+            child: mergeStreak(local.streak?.child, remote.streak?.child)
+          },
+          dailyActivity: {
+            adult: mergeDailyObj(local.dailyActivity?.adult, remote.dailyActivity?.adult),
+            child: mergeDailyObj(local.dailyActivity?.child, remote.dailyActivity?.child)
+          },
+          srsRaw: JSON.stringify(srsMerged)
+        };
+        isApplyingRemoteSync = true;
+        try {
+          applyProgressSnapshot(merged);
+        } finally {
+          isApplyingRemoteSync = false;
+        }
+        return merged;
+      }
+
       el.btnExportProgress.addEventListener('click', () => {
         const payload = buildProgressSnapshot();
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -5247,9 +5444,41 @@
         e.target.value = '';
       });
 
-      // ---------- Google Drive Sync (GIS + appDataFolder) ----------
-      let gdriveAccessToken = '';
-      el.inputGoogleClientId.value = safeGet('snakk_gdrive_client_id', '');
+      // ---------- Google Account Login + Drive Sync (GIS + appDataFolder + IndexedDB TTS Cache) ----------
+      const DEFAULT_GOOGLE_CLIENT_ID = '209125366112-il6pbh7035rhud39lae2d63ntontl56s.apps.googleusercontent.com';
+      let googleUser = (() => { try { return JSON.parse(safeGet('snakk_google_user', 'null')); } catch (e) { return null; } })();
+      el.inputGoogleClientId.value = safeGet('snakk_gdrive_client_id', '') || DEFAULT_GOOGLE_CLIENT_ID;
+
+      function renderGoogleUserUi() {
+        const connected = !!gdriveAccessToken;
+        el.btnGdrivePush.disabled = !connected;
+        el.btnGdrivePull.disabled = !connected;
+        if (googleUser && googleUser.email) {
+          const firstName = (googleUser.given_name || googleUser.name || googleUser.email).split(' ')[0];
+          el.hdrGoogleLabel.textContent = firstName;
+          if (googleUser.picture) {
+            el.hdrGoogleAvatarWrap.innerHTML = `<img src="${googleUser.picture}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover" />`;
+            el.gdriveUserAvatar.src = googleUser.picture;
+            el.gdriveUserAvatar.classList.remove('hidden');
+          } else {
+            el.hdrGoogleAvatarWrap.textContent = firstName.charAt(0).toUpperCase();
+            el.gdriveUserAvatar.classList.add('hidden');
+          }
+          el.btnHeaderGoogle.classList.toggle('border-emerald-300', connected);
+          el.btnHeaderGoogle.classList.toggle('bg-emerald-50/70', connected);
+          el.gdriveProfileCard.classList.remove('hidden');
+          el.gdriveUserName.textContent = googleUser.name || firstName;
+          el.gdriveUserEmail.textContent = googleUser.email + (connected ? ' • онлайн' : ' • натисніть «Увійти», щоб оновити сесію');
+          el.btnGdriveSignIn.textContent = connected ? '🔄 Оновити сесію' : '🔑 Продовжити як ' + firstName;
+        } else {
+          el.hdrGoogleLabel.textContent = state.lang === 'ru' ? 'Войти' : 'Увійти';
+          el.hdrGoogleAvatarWrap.textContent = 'G';
+          el.btnHeaderGoogle.classList.remove('border-emerald-300', 'bg-emerald-50/70');
+          el.gdriveProfileCard.classList.add('hidden');
+          el.btnGdriveSignIn.textContent = '🔑 Увійти через Google';
+        }
+      }
+      renderGoogleUserUi();
 
       function loadGisScript() {
         return new Promise((resolve, reject) => {
@@ -5263,8 +5492,9 @@
         });
       }
 
-      async function findDriveBackupFile() {
-        const res = await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27snakknorsk_progress.json%27&fields=files(id,name,modifiedTime)', {
+      async function findDriveFile(fileName) {
+        const q = encodeURIComponent(`name='${fileName}'`);
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime,size)`, {
           headers: { Authorization: `Bearer ${gdriveAccessToken}` }
         });
         if (!res.ok) throw new Error(`Drive HTTP ${res.status}`);
@@ -5272,8 +5502,179 @@
         return (data.files && data.files[0]) || null;
       }
 
-      el.btnGdriveSignIn.addEventListener('click', async () => {
-        const cid = el.inputGoogleClientId.value.trim();
+      async function uploadDriveJsonFile(fileName, payloadObj) {
+        const existing = await findDriveFile(fileName);
+        const content = JSON.stringify(payloadObj);
+        const boundary = 'snakknorsk_boundary_77';
+        const meta = JSON.stringify(existing ? { name: fileName } : { name: fileName, parents: ['appDataFolder'] });
+        const body = `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+${meta}
+--${boundary}
+Content-Type: application/json
+
+${content}
+--${boundary}--`;
+        const url = existing
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+        const res = await fetch(url, {
+          method: existing ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${gdriveAccessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+        if (!res.ok) throw new Error(`Drive upload HTTP ${res.status}`);
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function base64ToBlob(b64, mime) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Blob([bytes], { type: mime || 'audio/wav' });
+      }
+
+      async function exportAllTtsCacheEntries() {
+        const db = await openTtsDb();
+        if (!db) return [];
+        const rows = await new Promise((resolve) => {
+          try {
+            const tx = db.transaction('audio_cache', 'readonly');
+            const req = tx.objectStore('audio_cache').getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+          } catch (e) { resolve([]); }
+        });
+        const entries = [];
+        for (const r of rows) {
+          if (!r || !r.key || !r.blob) continue;
+          const b64 = await blobToBase64(r.blob);
+          entries.push({ key: r.key, mime: r.blob.type || 'audio/wav', b64, ts: r.ts || Date.now() });
+        }
+        return entries;
+      }
+
+      async function importTtsCacheEntries(entries) {
+        if (!Array.isArray(entries) || !entries.length) return 0;
+        let added = 0;
+        for (const item of entries) {
+          if (!item || !item.key || !item.b64) continue;
+          const exists = await idbGetAudio(item.key);
+          if (!exists) {
+            const blob = base64ToBlob(item.b64, item.mime || 'audio/wav');
+            await idbPutAudio(item.key, blob, true);
+            added++;
+          }
+        }
+        refreshTtsCacheStats();
+        return added;
+      }
+
+      let driveSyncTimer = null;
+      let driveDirty = false;
+      let ttsDirty = false;
+      let driveSyncInFlight = false;
+
+      async function performDrivePush(isAuto = false) {
+        if (!gdriveAccessToken || driveSyncInFlight) return;
+        driveSyncInFlight = true;
+        try {
+          await uploadDriveJsonFile('snakknorsk_progress.json', buildProgressSnapshot());
+          driveDirty = false;
+          let ttsCount = 0;
+          if ((ttsDirty || !isAuto) && el.chkIncludeTtsCache && el.chkIncludeTtsCache.checked) {
+            const entries = await exportAllTtsCacheEntries();
+            ttsCount = entries.length;
+            if (ttsCount > 0) {
+              await uploadDriveJsonFile('snakknorsk_tts_cache.json', {
+                version: 1,
+                updatedAt: new Date().toISOString(),
+                count: ttsCount,
+                entries
+              });
+            }
+            ttsDirty = false;
+          }
+          el.gdriveStatus.textContent = `✅ Автосинхронізовано (${new Date().toLocaleTimeString()})${ttsCount ? ` • ${ttsCount} озвучок` : ''}`;
+          if (!isAuto) showToast(`☁️ Збережено${ttsCount ? ` (+${ttsCount} аудіо)` : ''}`);
+        } catch (err) {
+          if (!isAuto) el.gdriveStatus.textContent = `❌ ${err.message}`;
+        } finally {
+          driveSyncInFlight = false;
+        }
+      }
+
+      function scheduleAutoDriveSync(withTts = false) {
+        driveDirty = true;
+        if (withTts) ttsDirty = true;
+        if (!gdriveAccessToken) return;
+        clearTimeout(driveSyncTimer);
+        driveSyncTimer = setTimeout(() => {
+          if (driveDirty && gdriveAccessToken) performDrivePush(true);
+        }, 15000);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && driveDirty && gdriveAccessToken) {
+          performDrivePush(true);
+        }
+      });
+
+      async function performDrivePull(silentIfMissing, useMerge = true) {
+        const existingProg = await findDriveFile('snakknorsk_progress.json');
+        let audioAdded = 0;
+        if (existingProg) {
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${existingProg.id}?alt=media`, {
+            headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+          });
+          if (!res.ok) throw new Error(`Drive download HTTP ${res.status}`);
+          const data = await res.json();
+          if (useMerge) {
+            mergeProgressSnapshot(data);
+          } else {
+            isApplyingRemoteSync = true;
+            try { applyProgressSnapshot(data); } finally { isApplyingRemoteSync = false; }
+          }
+        } else if (!silentIfMissing) {
+          el.gdriveStatus.textContent = 'ℹ️ У Google Drive ще немає збереженої копії.';
+          return false;
+        }
+
+        if (el.chkIncludeTtsCache && el.chkIncludeTtsCache.checked) {
+          const existingTts = await findDriveFile('snakknorsk_tts_cache.json');
+          if (existingTts) {
+            const ttsRes = await fetch(`https://www.googleapis.com/drive/v3/files/${existingTts.id}?alt=media`, {
+              headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+            });
+            if (ttsRes.ok) {
+              const ttsPayload = await ttsRes.json();
+              audioAdded = await importTtsCacheEntries(ttsPayload.entries || []);
+            }
+          }
+        }
+        el.gdriveStatus.textContent = `✅ Дані синхронізовано з Google Drive!${audioAdded ? ` (+${audioAdded} озвучок)` : ''}`;
+        showToast(`☁️ Синхронізовано${audioAdded ? ` (+${audioAdded} аудіо)` : ''}`);
+        return !!existingProg;
+      }
+
+      async function signInWithGoogle() {
+        const cid = (el.inputGoogleClientId.value || '').trim() || DEFAULT_GOOGLE_CLIENT_ID;
         if (!cid) {
           el.gdriveStatus.textContent = '⚠️ Вставте Google OAuth Client ID з Google Cloud Console.';
           return;
@@ -5284,77 +5685,91 @@
           await loadGisScript();
           const client = window.google.accounts.oauth2.initTokenClient({
             client_id: cid,
-            scope: 'https://www.googleapis.com/auth/drive.appdata',
-            callback: (resp) => {
-              if (resp && resp.access_token) {
-                gdriveAccessToken = resp.access_token;
-                el.btnGdrivePush.disabled = false;
-                el.btnGdrivePull.disabled = false;
-                el.gdriveStatus.textContent = '✅ Google підключено! Можете зберігати або завантажувати прогрес.';
-              } else {
-                el.gdriveStatus.textContent = '❌ Не вдалося отримати доступ до Google Drive.';
+            scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata',
+            callback: async (resp) => {
+              if (!resp || !resp.access_token) {
+                el.gdriveStatus.textContent = '❌ Не вдалося увійти через Google.';
+                return;
+              }
+              gdriveAccessToken = resp.access_token;
+              try {
+                const uRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                  headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+                });
+                if (uRes.ok) {
+                  googleUser = await uRes.json();
+                  safeSet('snakk_google_user', JSON.stringify(googleUser));
+                }
+              } catch (e) {}
+              try {
+                const pRes = await fetch(`${PROXY_WORKER_URL}/status`, {
+                  headers: { 'X-Google-Token': gdriveAccessToken }
+                });
+                if (pRes.ok) {
+                  const pData = await pRes.json();
+                  proxyStatus = { checked: true, ok: true, hasGemini: !!pData.hasGemini, hasCloudTts: !!pData.hasCloudTts, error: '' };
+                } else {
+                  proxyStatus = { checked: true, ok: false, hasGemini: false, hasCloudTts: false, error: `HTTP ${pRes.status}` };
+                }
+              } catch (e) {
+                proxyStatus = { checked: true, ok: false, hasGemini: false, hasCloudTts: false, error: e.message };
+              }
+              renderApiStatus();
+              renderHome();
+              renderGoogleUserUi();
+              el.gdriveStatus.textContent = '⏳ Синхронізація з Google Диском...';
+              try {
+                const hadRemote = await performDrivePull(true, true);
+                if (!hadRemote) ttsDirty = true;
+                await performDrivePush(true);
+                showToast(`✅ Вхід виконано: ${googleUser?.name || 'Google'}`);
+              } catch (err) {
+                el.gdriveStatus.textContent = `✅ Вхід виконано, але синхронізація Drive: ${err.message}`;
               }
             }
           });
-          client.requestAccessToken({ prompt: 'consent' });
+          client.requestAccessToken({ prompt: googleUser ? '' : 'consent' });
         } catch (err) {
           el.gdriveStatus.textContent = `❌ ${err.message}`;
         }
+      }
+
+      el.btnHeaderGoogle.addEventListener('click', () => {
+        if (gdriveAccessToken) {
+          el.settingsModal.classList.remove('hidden');
+        } else {
+          signInWithGoogle();
+        }
+      });
+
+      el.btnGdriveSignIn.addEventListener('click', signInWithGoogle);
+
+      el.btnGdriveSignOut.addEventListener('click', () => {
+        if (gdriveAccessToken && window.google?.accounts?.oauth2?.revoke) {
+          try { window.google.accounts.oauth2.revoke(gdriveAccessToken); } catch (e) {}
+        }
+        gdriveAccessToken = '';
+        googleUser = null;
+        proxyStatus = { checked: false, ok: false, hasGemini: false, hasCloudTts: false, error: '' };
+        try { localStorage.removeItem('snakk_google_user'); } catch (e) {}
+        renderApiStatus();
+        renderHome();
+        renderGoogleUserUi();
+        el.gdriveStatus.textContent = 'Ви вийшли з Google Акаунта. Локальний прогрес залишився на пристрої.';
+        showToast('Вийшли з Google Акаунта');
       });
 
       el.btnGdrivePush.addEventListener('click', async () => {
         if (!gdriveAccessToken) return;
-        el.gdriveStatus.textContent = '⏳ Збереження у Google Drive...';
-        try {
-          const existing = await findDriveBackupFile();
-          const content = JSON.stringify(buildProgressSnapshot());
-          const boundary = 'snakknorsk_boundary_77';
-          const meta = JSON.stringify(existing ? { name: 'snakknorsk_progress.json' } : { name: 'snakknorsk_progress.json', parents: ['appDataFolder'] });
-          const body = `--${boundary}
-Content-Type: application/json; charset=UTF-8
-
-${meta}
---${boundary}
-Content-Type: application/json
-
-${content}
---${boundary}--`;
-          const url = existing
-            ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
-            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-          const res = await fetch(url, {
-            method: existing ? 'PATCH' : 'POST',
-            headers: {
-              Authorization: `Bearer ${gdriveAccessToken}`,
-              'Content-Type': `multipart/related; boundary=${boundary}`
-            },
-            body
-          });
-          if (!res.ok) throw new Error(`Drive upload HTTP ${res.status}`);
-          el.gdriveStatus.textContent = `✅ Прогрес збережено в Google Drive (${new Date().toLocaleTimeString()})`;
-          showToast('☁️ Збережено в Google Drive');
-        } catch (err) {
-          el.gdriveStatus.textContent = `❌ ${err.message}`;
-        }
+        el.gdriveStatus.textContent = '⏳ Збереження прогресу та аудіокешу...';
+        await performDrivePush(false);
       });
 
       el.btnGdrivePull.addEventListener('click', async () => {
         if (!gdriveAccessToken) return;
-        el.gdriveStatus.textContent = '⏳ Пошук резервної копії в Drive...';
+        el.gdriveStatus.textContent = '⏳ Завантаження з Google Диска...';
         try {
-          const existing = await findDriveBackupFile();
-          if (!existing) {
-            el.gdriveStatus.textContent = 'ℹ️ У Google Drive ще немає збереженого прогресу.';
-            return;
-          }
-          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`, {
-            headers: { Authorization: `Bearer ${gdriveAccessToken}` }
-          });
-          if (!res.ok) throw new Error(`Drive download HTTP ${res.status}`);
-          const data = await res.json();
-          applyProgressSnapshot(data);
-          el.gdriveStatus.textContent = '✅ Прогрес успішно відновлено з Google Drive!';
-          showToast('⬇️ Прогрес завантажено з Google Drive');
+          await performDrivePull(false);
         } catch (err) {
           el.gdriveStatus.textContent = `❌ ${err.message}`;
         }
@@ -5529,7 +5944,7 @@ ${content}
 
         try {
           let cards;
-          if (state.apiKey && state.apiKey.trim().length > 10) {
+          if (hasGeminiAccess()) {
             cards = await generateFlashcardsWithGemini(topic);
           } else {
             await new Promise(r => setTimeout(r, 400));
@@ -5858,7 +6273,7 @@ ${content}
   async function askGemini(blob, target) {
     const data = await toWavB64(blob), lang = state.lang === 'ru' ? 'Russian' : 'Ukrainian';
     const prompt = `A learner of Norwegian Bokmål was asked to say: "${target}". Listen to the audio. Decide if they said these words clearly enough for a native speaker to understand. Be lenient about accent, but not about wrong, missing or swapped words or clearly wrong vowels/consonants. Silence or noise means not ok. Reply only JSON: {"ok":boolean,"heard":"what you heard","tip":"one short tip in ${lang} on what to fix, max 15 words, empty if ok"}`;
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+    const res = await geminiRawFetch(`/v1beta/models/${encodeURIComponent(state.model)}:generateContent`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'audio/wav', data } }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } })
     });
