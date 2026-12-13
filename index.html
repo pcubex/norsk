@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -52,6 +52,23 @@
     }
     .card-face-back {
       transform: rotateY(180deg);
+    }
+    /* ---- v2 additions ---- */
+    #phrasebookList .g-en{border-left:4px solid #3b82f6}
+    #phrasebookList .g-ei{border-left:4px solid #ec4899}
+    #phrasebookList .g-et{border-left:4px solid #10b981}
+    main:not(:has(#viewHome:not(.hidden),#viewChat:not(.hidden))) #noKeyBanner{display:none!important}
+    @media(max-width:420px){#brandBadge,#headerSubtitle{display:none}}
+    /* ---- v4: bottom navigation ---- */
+    #bottomNav{display:none}
+    #appHeader{padding-top:env(safe-area-inset-top,0px)}
+    @media(max-width:767px){
+      #topTabs{display:none}
+      #bottomNav{display:block;position:fixed;left:0;right:0;bottom:0;z-index:45;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(148,163,184,.35);padding:0 6px env(safe-area-inset-bottom,0px)}
+      body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+      #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+      body.kb-open #bottomNav{display:none}
+      body.kb-open{padding-bottom:0}
     }
   </style>
 </head>
@@ -103,7 +120,7 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="max-w-4xl mx-auto px-3 sm:px-5 flex items-center gap-1 sm:gap-3 border-t border-slate-100 bg-white/80 overflow-x-auto">
+    <div id="topTabs" class="max-w-4xl mx-auto px-3 sm:px-5 flex items-center gap-1 sm:gap-3 border-t border-slate-100 bg-white/80 overflow-x-auto">
       <button id="tabHome" type="button" class="py-2.5 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold border-b-2 border-teal-700 text-teal-800 flex items-center gap-1.5 shrink-0 transition-colors">
         <i data-lucide="home" class="w-4 h-4"></i>
         <span id="lblTabHome">Головна</span>
@@ -139,6 +156,12 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col gap-3">
 
+    <!-- Safe PWA Update Banner -->
+    <div id="swUpdateBanner" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-emerald-950">
+      <span>🔄 Доступне оновлення SnakkNorsk (весь прогрес збережено)</span>
+      <button id="btnSwReload" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors">Оновити зараз</button>
+    </div>
+
     <!-- API Key Banner -->
     <div id="noKeyBanner" class="hidden rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
       <div class="flex items-center gap-2 min-w-0">
@@ -163,14 +186,11 @@
         <div id="homeQuestsCard" class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3"></div>
       </div>
 
-      <!-- Word of the Day + Install Guide -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        <!-- Word of the Day -->
-        <div id="homeWordCard" class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-3"></div>
+      <!-- Child Mode: Norwegian Sticker Collection -->
+      <div id="homeStickersCard" class="hidden bg-white rounded-3xl border border-amber-200 p-4 sm:p-5 shadow-xs space-y-3"></div>
 
-        <!-- PWA Install Guide -->
-        <div id="homeInstallCard" class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3"></div>
-      </div>
+      <!-- Word of the Day -->
+      <div id="homeWordCard" class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between gap-3"></div>
     </section>
 
     <!-- VIEW 1: CHAT -->
@@ -312,6 +332,8 @@
           <button id="btnGameModeSpeak" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">🎤 Проговорити</button>
           <button id="btnGameModeSentence" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">🧩 Речення</button>
           <button id="btnGameModeCloze" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">📝 У реченні</button>
+          <button id="btnGameModeListen" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">🎧 На слух</button>
+          <button id="btnGameModePicQuiz" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">🖼️ Малюнок</button>
         </div>
       </div>
 
@@ -412,6 +434,54 @@
         <div id="clozeFeedback" class="hidden rounded-xl p-2.5 text-xs sm:text-sm text-center font-semibold"></div>
         <div class="flex justify-end">
           <button id="btnClozeNext" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">Далі →</button>
+        </div>
+      </div>
+
+      <!-- Sub-game 6: Listen Trainer (Prices, Time, AtB Schedule, Voice Reply) -->
+      <div id="gamePanelListen" class="hidden bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm max-w-xl w-full mx-auto space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="lblListenPrompt" class="text-xs font-semibold uppercase tracking-wider text-slate-400">🎧 Послухайте та оберіть правильну відповідь:</div>
+          <div id="listenCatBar" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-center space-y-3">
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button id="btnListenPlay" type="button" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">🔊 Прослухати</button>
+            <button id="btnListenSlow" type="button" class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition-colors">🐢 Повільно</button>
+            <button id="btnListenReveal" type="button" class="px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition-colors">👁️ Текст</button>
+          </div>
+          <div id="listenScriptBox" class="hidden text-sm font-bold text-slate-800 bg-white rounded-xl border border-slate-200 px-3 py-2"></div>
+        </div>
+        <div id="listenOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <div class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-2 text-center">
+          <div id="lblListenVoiceHint" class="text-xs font-semibold text-indigo-900">Або повторіть / дайте відповідь голосом норвезькою:</div>
+          <div class="flex items-center justify-center gap-2">
+            <button id="btnListenMic" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+              <span id="lblListenMicBtn">Відповісти голосом</span>
+            </button>
+          </div>
+          <div id="listenVoiceResult" class="text-xs text-slate-600 min-h-[16px]"></div>
+        </div>
+        <div id="listenFeedback" class="hidden rounded-xl p-2.5 text-xs sm:text-sm text-center font-semibold"></div>
+        <div class="flex justify-end">
+          <button id="btnListenNext" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">Далі →</button>
+        </div>
+      </div>
+
+      <!-- Sub-game 7: Picture Quiz (Listen & Pick the Picture — great for Child mode) -->
+      <div id="gamePanelPicQuiz" class="hidden bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm max-w-xl w-full mx-auto space-y-4 text-center">
+        <div class="space-y-1.5">
+          <div id="lblPicQuizPrompt" class="text-xs font-semibold uppercase tracking-wider text-slate-400">🖼️ Послухайте слово та натисніть правильний малюнок:</div>
+          <div class="flex items-center justify-center gap-2 pt-1">
+            <button id="btnPicQuizPlay" type="button" class="px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shadow-xs transition-colors">🔊 Послухати слово</button>
+            <button id="btnPicQuizSlow" type="button" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors">🐢 Повільно</button>
+          </div>
+          <div id="picQuizWordReveal" class="text-sm font-bold text-slate-700 min-h-[20px]"></div>
+        </div>
+        <div id="picQuizGrid" class="grid grid-cols-2 gap-3"></div>
+        <div id="picQuizFeedback" class="hidden rounded-xl p-2.5 text-xs sm:text-sm text-center font-semibold"></div>
+        <div class="flex justify-end">
+          <button id="btnPicQuizNext" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">Далі →</button>
         </div>
       </div>
     </section>
@@ -616,7 +686,22 @@
         <div id="lblVoiceStatusTitle" class="hidden"></div>
       </div>
 
-      <!-- Section 3: Backup -->
+      <!-- Section 3: Google Drive Sync -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-800">☁️ Синхронізація з Google Drive</div>
+          <span class="text-[10px] font-semibold text-slate-400">v17</span>
+        </div>
+        <input id="inputGoogleClientId" type="text" placeholder="Google OAuth Client ID (...apps.googleusercontent.com)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-teal-600" />
+        <div class="flex flex-wrap gap-1.5">
+          <button id="btnGdriveSignIn" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-800 transition-colors">🔑 Увійти через Google</button>
+          <button id="btnGdrivePush" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition-colors disabled:opacity-40" disabled>☁️ Зберегти</button>
+          <button id="btnGdrivePull" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors disabled:opacity-40" disabled>⬇️ Завантажити</button>
+        </div>
+        <div id="gdriveStatus" class="text-[11px] text-slate-500 leading-snug">Зберігає прогрес у приховану папку додатка на вашому Google Диску.</div>
+      </div>
+
+      <!-- Section 4: Backup & Updates -->
       <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
         <div id="lblBackupTitle" class="text-xs font-semibold text-slate-700">💾 Резервна копія прогресу та карток</div>
         <div class="flex flex-wrap gap-2">
@@ -625,6 +710,8 @@
             <span id="lblImportProgress">⬆ Імпорт JSON</span>
             <input id="inputImportProgress" type="file" accept=".json,application/json" class="hidden" />
           </label>
+          <button id="btnOpenInstallGuide" type="button" class="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 hover:bg-teal-100 text-xs font-semibold text-teal-800 transition-colors">📲 Встановити PWA</button>
+          <button id="btnCheckSwUpdate" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors">🔄 Перевірити оновлення</button>
         </div>
       </div>
 
@@ -636,6 +723,11 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- First-Visit Install PWA Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div id="installModalBody" class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4"></div>
   </div>
 
   <!-- Toast Notification -->
@@ -1869,8 +1961,19 @@
         homeQuickGrid: document.getElementById('homeQuickGrid'),
         homeStudyPlanCard: document.getElementById('homeStudyPlanCard'),
         homeQuestsCard: document.getElementById('homeQuestsCard'),
+        homeStickersCard: document.getElementById('homeStickersCard'),
         homeWordCard: document.getElementById('homeWordCard'),
-        homeInstallCard: document.getElementById('homeInstallCard'),
+        installModal: document.getElementById('installModal'),
+        installModalBody: document.getElementById('installModalBody'),
+        btnOpenInstallGuide: document.getElementById('btnOpenInstallGuide'),
+        btnCheckSwUpdate: document.getElementById('btnCheckSwUpdate'),
+        swUpdateBanner: document.getElementById('swUpdateBanner'),
+        btnSwReload: document.getElementById('btnSwReload'),
+        inputGoogleClientId: document.getElementById('inputGoogleClientId'),
+        btnGdriveSignIn: document.getElementById('btnGdriveSignIn'),
+        btnGdrivePush: document.getElementById('btnGdrivePush'),
+        btnGdrivePull: document.getElementById('btnGdrivePull'),
+        gdriveStatus: document.getElementById('gdriveStatus'),
         tabChat: document.getElementById('tabChat'),
         tabCards: document.getElementById('tabCards'),
         tabDialogs: document.getElementById('tabDialogs'),
@@ -1897,6 +2000,8 @@
         btnGameModeSpeak: document.getElementById('btnGameModeSpeak'),
         btnGameModeSentence: document.getElementById('btnGameModeSentence'),
         btnGameModeCloze: document.getElementById('btnGameModeCloze'),
+        btnGameModeListen: document.getElementById('btnGameModeListen'),
+        btnGameModePicQuiz: document.getElementById('btnGameModePicQuiz'),
         btnTrainActiveDeck: document.getElementById('btnTrainActiveDeck'),
         gamePanelMatch: document.getElementById('gamePanelMatch'),
         gamePanelWrite: document.getElementById('gamePanelWrite'),
@@ -1912,6 +2017,28 @@
         clozeOptions: document.getElementById('clozeOptions'),
         clozeFeedback: document.getElementById('clozeFeedback'),
         btnClozeNext: document.getElementById('btnClozeNext'),
+        gamePanelListen: document.getElementById('gamePanelListen'),
+        lblListenPrompt: document.getElementById('lblListenPrompt'),
+        listenCatBar: document.getElementById('listenCatBar'),
+        btnListenPlay: document.getElementById('btnListenPlay'),
+        btnListenSlow: document.getElementById('btnListenSlow'),
+        btnListenReveal: document.getElementById('btnListenReveal'),
+        listenScriptBox: document.getElementById('listenScriptBox'),
+        listenOptions: document.getElementById('listenOptions'),
+        lblListenVoiceHint: document.getElementById('lblListenVoiceHint'),
+        btnListenMic: document.getElementById('btnListenMic'),
+        lblListenMicBtn: document.getElementById('lblListenMicBtn'),
+        listenVoiceResult: document.getElementById('listenVoiceResult'),
+        listenFeedback: document.getElementById('listenFeedback'),
+        btnListenNext: document.getElementById('btnListenNext'),
+        gamePanelPicQuiz: document.getElementById('gamePanelPicQuiz'),
+        lblPicQuizPrompt: document.getElementById('lblPicQuizPrompt'),
+        btnPicQuizPlay: document.getElementById('btnPicQuizPlay'),
+        btnPicQuizSlow: document.getElementById('btnPicQuizSlow'),
+        picQuizWordReveal: document.getElementById('picQuizWordReveal'),
+        picQuizGrid: document.getElementById('picQuizGrid'),
+        picQuizFeedback: document.getElementById('picQuizFeedback'),
+        btnPicQuizNext: document.getElementById('btnPicQuizNext'),
         sentenceEmoji: document.getElementById('sentenceEmoji'),
         lblSentencePrompt: document.getElementById('lblSentencePrompt'),
         sentenceTargetHint: document.getElementById('sentenceTargetHint'),
@@ -2885,6 +3012,19 @@
         el.btnGameModeSpeak.textContent = t('gSpeak');
         el.btnGameModeSentence.textContent = t('gSentence');
         el.btnGameModeCloze.textContent = state.lang === 'ru' ? '📝 В предложении' : '📝 У реченні';
+        el.btnGameModeListen.textContent = state.lang === 'ru' ? '🎧 На слух' : '🎧 На слух';
+        el.btnGameModePicQuiz.textContent = state.lang === 'ru' ? '🖼️ Картинка' : '🖼️ Малюнок';
+        el.lblListenPrompt.textContent = state.lang === 'ru' ? '🎧 Послушайте и выберите правильный ответ:' : '🎧 Послухайте та оберіть правильну відповідь:';
+        el.btnListenPlay.textContent = state.lang === 'ru' ? '🔊 Послушать' : '🔊 Прослухати';
+        el.btnListenSlow.textContent = state.lang === 'ru' ? '🐢 Медленно' : '🐢 Повільно';
+        el.btnListenReveal.textContent = state.lang === 'ru' ? '👁️ Текст' : '👁️ Текст';
+        el.lblListenVoiceHint.textContent = state.lang === 'ru' ? 'Или повторите / ответьте голосом по-норвежски:' : 'Або повторіть / дайте відповідь голосом норвезькою:';
+        el.lblListenMicBtn.textContent = state.lang === 'ru' ? 'Ответить голосом' : 'Відповісти голосом';
+        el.btnListenNext.textContent = state.lang === 'ru' ? 'Дальше →' : 'Далі →';
+        el.lblPicQuizPrompt.textContent = state.lang === 'ru' ? '🖼️ Послушайте слово и нажмите правильную картинку:' : '🖼️ Послухайте слово та натисніть правильний малюнок:';
+        el.btnPicQuizPlay.textContent = state.lang === 'ru' ? '🔊 Послушать слово' : '🔊 Послухати слово';
+        el.btnPicQuizSlow.textContent = state.lang === 'ru' ? '🐢 Медленно' : '🐢 Повільно';
+        el.btnPicQuizNext.textContent = state.lang === 'ru' ? 'Дальше →' : 'Далі →';
         el.lblClozePrompt.textContent = state.lang === 'ru' ? 'Вставьте слово из карточки в предложение:' : 'Вставте слово з картки в речення:';
         el.lblClozeListen.textContent = state.lang === 'ru' ? 'Послушать предложение' : 'Послухати речення';
         el.btnClozeNext.textContent = state.lang === 'ru' ? 'Дальше →' : 'Далі →';
@@ -3550,7 +3690,7 @@
 
         let pool = [];
         if (dictChapterFilter === 'all') {
-          pool = [...everydayCards, ...nowCards, ...baseCards];
+          { const seenNo = new Set(); pool = [...everydayCards, ...nowCards, ...baseCards].filter(c => { const k = c.no.toLowerCase(); if (seenNo.has(k)) return false; seenNo.add(k); return true; }); }
         } else if (dictChapterFilter === 'base') {
           pool = baseCards;
         } else if (dictChapterFilter.startsWith('t_')) {
@@ -3579,6 +3719,7 @@
           const trText = item[state.lang] || item.uk || '';
           const card = document.createElement('div');
           card.className = 'bg-white rounded-2xl border border-slate-200/90 p-3.5 flex items-start justify-between gap-3 shadow-xs hover:border-teal-400 transition-all';
+          { const gm = /^(en|ei|et) /.exec(item.no || ''); if (gm) card.classList.add('g-' + gm[1]); }
           const posBadge = getGenderBadge(item.no, item.pos);
           card.innerHTML = `
             <div class="min-w-0 space-y-1 flex-1">
@@ -3623,7 +3764,7 @@
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
-        if (state.tab === 'home') renderHome();
+        if (!el.installModal.classList.contains('hidden')) renderInstallModal();
       });
 
       function renderHome() {
@@ -3828,6 +3969,63 @@
           </div>
         `;
 
+        // Child Mode Sticker Collection
+        const STICKER_BOOK = [
+          { emoji: '🫎', no: 'Elg', uk: 'Лось', ru: 'Лось', cond: () => starCount >= 1, hintUk: '1⭐', hintRu: '1⭐' },
+          { emoji: '🧌', no: 'Troll', uk: 'Троль', ru: 'Тролль', cond: () => starCount >= 5, hintUk: '5⭐', hintRu: '5⭐' },
+          { emoji: '⛵', no: 'Vikingskip', uk: 'Корабель вікінгів', ru: 'Корабль викингов', cond: () => starCount >= 10, hintUk: '10⭐', hintRu: '10⭐' },
+          { emoji: '🌌', no: 'Nordlys', uk: 'Північне сяйво', ru: 'Северное сияние', cond: () => starCount >= 20, hintUk: '20⭐', hintRu: '20⭐' },
+          { emoji: '🏔️', no: 'Fjellhytte', uk: 'Хатинка в горах', ru: 'Домик в горах', cond: () => doneCount >= 1, hintUk: '1 урок', hintRu: '1 урок' },
+          { emoji: '⛷️', no: 'Ski', uk: 'Лижі', ru: 'Лыжи', cond: () => doneCount >= 3, hintUk: '3 уроки', hintRu: '3 урока' },
+          { emoji: '🐋', no: 'Hval', uk: 'Кит', ru: 'Кит', cond: () => streakInfo.count >= 2, hintUk: '2 дні', hintRu: '2 дня' },
+          { emoji: '⛄', no: 'Snømann', uk: 'Сніговик', ru: 'Снеговик', cond: () => starCount >= 30, hintUk: '30⭐', hintRu: '30⭐' },
+          { emoji: '🧀', no: 'Brunost', uk: 'Норвезький сир', ru: 'Норвежский сыр', cond: () => starCount >= 50, hintUk: '50⭐', hintRu: '50⭐' },
+          { emoji: '🇳🇴', no: 'Norsk flagg', uk: 'Прапор Норвегії', ru: 'Флаг Норвегии', cond: () => (act.bonusClaimed || []).length >= 1, hintUk: '1 квест', hintRu: '1 квест' },
+          { emoji: '🦔', no: 'Pinnsvin', uk: 'Їжачок', ru: 'Ёжик', cond: () => savedCount >= 5, hintUk: '5 слів', hintRu: '5 слов' },
+          { emoji: '🚀', no: 'Romskip', uk: 'Ракета', ru: 'Ракета', cond: () => starCount >= 80, hintUk: '80⭐', hintRu: '80⭐' }
+        ];
+        if (isChild) {
+          el.homeStickersCard.classList.remove('hidden');
+          const unlockedN = STICKER_BOOK.filter(s => s.cond()).length;
+          el.homeStickersCard.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base text-slate-900">🏆 ${isRu ? 'Альбом норвежских наклеек' : 'Альбом норвезьких наклейок'}</h3>
+                <p class="text-xs text-slate-500">${isRu ? 'Открывай наклейки за звёзды и нажимай, чтобы услышать слово!' : 'Відкривай наклейки за зірки та натискай, щоб почути слово!'}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 text-xs font-bold">${unlockedN} / ${STICKER_BOOK.length}</span>
+                <button id="btnChildPicQuizJump" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors">🖼️ ${isRu ? 'Играть в картинки' : 'Грати в малюнки'}</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              ${STICKER_BOOK.map((s, idx) => {
+                const open = s.cond();
+                return `
+                  <button type="button" data-sticker-idx="${idx}" class="p-2.5 rounded-2xl border text-center transition-all ${open ? 'border-amber-300 bg-amber-50/70 hover:bg-amber-100 active:scale-95 cursor-pointer' : 'border-slate-200 bg-slate-50 opacity-55 grayscale cursor-default'}">
+                    <div class="text-3xl leading-none">${s.emoji}</div>
+                    <div class="text-[11px] font-bold text-slate-900 mt-1.5 truncate">${open ? s.no : '🔒 ' + (isRu ? s.hintRu : s.hintUk)}</div>
+                    <div class="text-[10px] text-slate-500 truncate">${open ? (isRu ? s.ru : s.uk) : ''}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+          el.homeStickersCard.querySelector('#btnChildPicQuizJump').addEventListener('click', () => {
+            activeGameSub = 'picquiz';
+            switchTab('games');
+          });
+          el.homeStickersCard.querySelectorAll('[data-sticker-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const st = STICKER_BOOK[Number(btn.dataset.stickerIdx)];
+              if (st && st.cond()) speakNorwegian(st.no, 0.9);
+              else showToast(isRu ? `Нужно: ${st.hintRu}` : `Потрібно: ${st.hintUk}`);
+            });
+          });
+        } else {
+          el.homeStickersCard.classList.add('hidden');
+        }
+
         // Word of the day
         const w = NOW_VOCAB[homeWordIdx % NOW_VOCAB.length];
         const wTr = w[state.lang] || w.uk;
@@ -3861,42 +4059,73 @@
         el.homeWordCard.querySelector('#btnWotdSlow').addEventListener('click', () => speakNorwegian(w.no, 0.7));
         el.homeWordCard.querySelector('#btnWotdSave').addEventListener('click', () => saveWordToDeck(w.no, wTr, w.ex));
 
-        // Install Guide Card (compact tabbed UI for iPhone / Android / PC)
-        if (!window._installTab) window._installTab = 'ios';
+      }
+
+      function renderInstallModal() {
+        if (!window._installTab) {
+          const ua = (navigator.userAgent || '').toLowerCase();
+          window._installTab = /iphone|ipad|ipod/.test(ua) ? 'ios' : /android/.test(ua) ? 'android' : 'pc';
+        }
+        const isRu = state.lang === 'ru';
         const instTabs = [
           { id: 'ios', label: '📱 iPhone' },
           { id: 'android', label: '🤖 Android' },
           { id: 'pc', label: '💻 ПК' }
         ];
         const instBody = window._installTab === 'ios' ? t('iosSteps') : window._installTab === 'android' ? t('androidSteps') : t('pcSteps');
-        el.homeInstallCard.innerHTML = `
-          <div>
-            <h3 class="font-bold text-base text-slate-900">${t('installTitle')}</h3>
-            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">${t('installSub')}</p>
+        el.installModalBody.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-lg text-slate-900">${t('installTitle')}</h3>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">${t('installSub')}</p>
+            </div>
+            <button id="btnCloseInstallModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 shrink-0">✕</button>
           </div>
           ${deferredInstallPrompt ? `<button id="btnInstallPwaNow" type="button" class="w-full py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors">${t('installNowBtn')}</button>` : ''}
           <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
             ${instTabs.map(tb => `<button type="button" data-inst="${tb.id}" class="btn-inst-tab flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${window._installTab === tb.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}">${tb.label}</button>`).join('')}
           </div>
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 leading-relaxed">${instBody}</div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed">${instBody}</div>
           <div class="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-950 leading-relaxed">🔑 ${t('apiSteps')}</div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="btnDismissInstallForever" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors">${isRu ? 'Больше не показывать' : 'Більше не показувати'}</button>
+            <button id="btnContinueInBrowser" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors">${isRu ? 'Начать обучение' : 'Почати навчання'}</button>
+          </div>
         `;
-        el.homeInstallCard.querySelectorAll('.btn-inst-tab').forEach(b => {
+        el.installModalBody.querySelectorAll('.btn-inst-tab').forEach(b => {
           b.addEventListener('click', () => {
             window._installTab = b.dataset.inst;
-            renderHome();
+            renderInstallModal();
           });
         });
-        const instBtn = el.homeInstallCard.querySelector('#btnInstallPwaNow');
+        el.installModalBody.querySelector('#btnCloseInstallModal').addEventListener('click', () => {
+          safeSet('snakk_install_seen', '1');
+          el.installModal.classList.add('hidden');
+        });
+        el.installModalBody.querySelector('#btnDismissInstallForever').addEventListener('click', () => {
+          safeSet('snakk_install_seen', '1');
+          el.installModal.classList.add('hidden');
+        });
+        el.installModalBody.querySelector('#btnContinueInBrowser').addEventListener('click', () => {
+          safeSet('snakk_install_seen', '1');
+          el.installModal.classList.add('hidden');
+        });
+        const instBtn = el.installModalBody.querySelector('#btnInstallPwaNow');
         if (instBtn) {
           instBtn.addEventListener('click', async () => {
             if (!deferredInstallPrompt) return;
             deferredInstallPrompt.prompt();
             await deferredInstallPrompt.userChoice;
             deferredInstallPrompt = null;
-            renderHome();
+            safeSet('snakk_install_seen', '1');
+            el.installModal.classList.add('hidden');
           });
         }
+      }
+
+      function openInstallModal() {
+        renderInstallModal();
+        el.installModal.classList.remove('hidden');
       }
 
 
@@ -4268,14 +4497,16 @@
 
       function setGameSubMode(sub) {
         activeGameSub = sub;
-        [el.btnGameModeMatch, el.btnGameModeWrite, el.btnGameModeSpeak, el.btnGameModeSentence, el.btnGameModeCloze].forEach(b => {
+        [el.btnGameModeMatch, el.btnGameModeWrite, el.btnGameModeSpeak, el.btnGameModeSentence, el.btnGameModeCloze, el.btnGameModeListen, el.btnGameModePicQuiz].forEach(b => {
           b.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200';
         });
-        el.gamePanelMatch.classList.add('hidden');
-        el.gamePanelWrite.classList.add('hidden');
-        el.gamePanelSpeak.classList.add('hidden');
-        el.gamePanelSentence.classList.add('hidden');
-        el.gamePanelCloze.classList.add('hidden');
+        [el.gamePanelMatch, el.gamePanelWrite, el.gamePanelSpeak, el.gamePanelSentence, el.gamePanelCloze, el.gamePanelListen, el.gamePanelPicQuiz].forEach(p => p.classList.add('hidden'));
+        const pX = document.getElementById('gamePanelX'), pS = document.getElementById('gamePanelSounds');
+        const bX = document.getElementById('btnGameModeX'), bS = document.getElementById('btnGameModeSounds');
+        if (pX) pX.classList.add('hidden');
+        if (pS) pS.classList.add('hidden');
+        if (bX) bX.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200';
+        if (bS) bS.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200';
 
         if (sub === 'match') {
           el.btnGameModeMatch.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-900 text-white';
@@ -4293,6 +4524,14 @@
           el.btnGameModeCloze.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-900 text-white';
           el.gamePanelCloze.classList.remove('hidden');
           setupClozeRound();
+        } else if (sub === 'listen') {
+          el.btnGameModeListen.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-900 text-white';
+          el.gamePanelListen.classList.remove('hidden');
+          setupListenRound();
+        } else if (sub === 'picquiz') {
+          el.btnGameModePicQuiz.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-900 text-white';
+          el.gamePanelPicQuiz.classList.remove('hidden');
+          setupPicQuizRound();
         } else {
           el.btnGameModeSpeak.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-900 text-white';
           el.gamePanelSpeak.classList.remove('hidden');
@@ -4522,6 +4761,207 @@
         });
       }
 
+      const LISTEN_EXERCISES = [
+        { cat: 'price', no: 'Det koster hundre og førtini kroner.', uk: '149 крон', ru: '149 крон', optsUk: ['149 крон', '114 крон', '49 крон', '194 крони'], optsRu: ['149 крон', '114 крон', '49 крон', '194 кроны'] },
+        { cat: 'price', no: 'To brød og en melk blir nittiåtte kroner.', uk: '98 крон', ru: '98 крон', optsUk: ['98 крон', '89 крон', '78 крон', '108 крон'], optsRu: ['98 крон', '89 крон', '78 крон', '108 крон'] },
+        { cat: 'price', no: 'Eplene koster trettifem kroner per kilo.', uk: '35 крон за кг', ru: '35 крон за кг', optsUk: ['35 крон за кг', '53 крони за кг', '25 крон за кг', '45 крон за кг'], optsRu: ['35 крон за кг', '53 кроны за кг', '25 крон за кг', '45 крон за кг'] },
+        { cat: 'price', no: 'Vil du betale med kort eller Vipps?', uk: 'Карткою чи через Vipps?', ru: 'Картой или через Vipps?', optsUk: ['Карткою чи через Vipps?', 'Готівкою чи чеком?', 'Потрібен пакет?', 'Чек з собою?'], optsRu: ['Картой или через Vipps?', 'Наличными или чеком?', 'Нужен пакет?', 'Чек с собой?'] },
+        { cat: 'price', no: 'Det blir tohundre og femti kroner med pose.', uk: '250 крон з пакетом', ru: '250 крон с пакетом', optsUk: ['250 крон з пакетом', '215 крон з пакетом', '150 крон', '350 крон'], optsRu: ['250 крон с пакетом', '215 крон с пакетом', '150 крон', '350 крон'] },
+        { cat: 'atb', no: 'Bussen til Levanger sentrum går kvart over åtte fra plattform to.', uk: '08:15 • Платформа 2', ru: '08:15 • Платформа 2', optsUk: ['08:15 • Платформа 2', '08:45 • Платформа 2', '07:45 • Платформа 1', '08:15 • Платформа 3'], optsRu: ['08:15 • Платформа 2', '08:45 • Платформа 2', '07:45 • Платформа 1', '08:15 • Платформа 3'] },
+        { cat: 'atb', no: 'Toget til Trondheim går ti på halv fire.', uk: '15:20 до Тронгейма', ru: '15:20 в Тронхейм', optsUk: ['15:20 до Тронгейма', '15:40 до Тронгейма', '16:20 до Тронгейма', '14:30 до Тронгейма'], optsRu: ['15:20 в Тронхейм', '15:40 в Тронхейм', '16:20 в Тронхейм', '14:30 в Тронхейм'] },
+        { cat: 'atb', no: 'Legetimen din er halv to på torsdag.', uk: '13:30 у четвер', ru: '13:30 в четверг', optsUk: ['13:30 у четвер', '14:30 у четвер', '12:30 у вівторок', '13:30 у п’ятницю'], optsRu: ['13:30 в четверг', '14:30 в четверг', '12:30 во вторник', '13:30 в пятницу'] },
+        { cat: 'atb', no: 'Neste buss til sykehuset går om ti minutter.', uk: 'Через 10 хв до лікарні', ru: 'Через 10 мин до больницы', optsUk: ['Через 10 хв до лікарні', 'Через 20 хв до школи', 'Через 5 хв до вокзалу', 'Автобус скасовано'], optsRu: ['Через 10 мин до больницы', 'Через 20 мин до школы', 'Через 5 мин до вокзала', 'Автобус отменён'] },
+        { cat: 'atb', no: 'Kurset begynner klokken ni om morgenen.', uk: 'О 09:00 ранку', ru: 'В 09:00 утра', optsUk: ['О 09:00 ранку', 'О 10:00 ранку', 'О 08:30 ранку', 'О 19:00 ввечері'], optsRu: ['В 09:00 утра', 'В 10:00 утра', 'В 08:30 утра', 'В 19:00 вечера'] }
+      ];
+
+      let listenCat = 'all';
+      let listenPool = [];
+      let listenCurrent = null;
+      let listenAnswered = false;
+
+      function renderListenCats() {
+        const cats = [
+          { id: 'all', uk: 'Усі', ru: 'Все' },
+          { id: 'price', uk: '🛒 Ціни', ru: '🛒 Цены' },
+          { id: 'atb', uk: '🚌 Час і AtB', ru: '🚌 Время и AtB' },
+          { id: 'cards', uk: '🗂️ Із карток', ru: '🗂️ Из карточек' }
+        ];
+        el.listenCatBar.innerHTML = '';
+        cats.forEach(c => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${listenCat === c.id ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+          b.textContent = state.lang === 'ru' ? c.ru : c.uk;
+          b.addEventListener('click', () => {
+            listenCat = c.id;
+            listenPool = [];
+            setupListenRound();
+          });
+          el.listenCatBar.appendChild(b);
+        });
+      }
+
+      function setupListenRound() {
+        renderListenCats();
+        listenAnswered = false;
+        el.listenScriptBox.classList.add('hidden');
+        el.listenFeedback.classList.add('hidden');
+        el.listenVoiceResult.textContent = '';
+
+        let sourceItems = [];
+        if (listenCat === 'cards') {
+          const words = shuffleArr(getAllPracticeWords()).slice(0, 12);
+          sourceItems = words.map(w => {
+            const tr = w[state.lang] || w.uk || w.ru;
+            const distractors = shuffleArr([...EVERYDAY_VOCAB, ...NOW_VOCAB])
+              .map(x => x[state.lang] || x.uk)
+              .filter(t => t && t !== tr)
+              .slice(0, 3);
+            return { no: w.ex || w.no, ans: tr, opts: shuffleArr([tr, ...distractors]) };
+          });
+        } else {
+          const filtered = listenCat === 'all' ? LISTEN_EXERCISES : LISTEN_EXERCISES.filter(x => x.cat === listenCat);
+          sourceItems = filtered.map(x => ({
+            no: x.no,
+            ans: state.lang === 'ru' ? x.ru : x.uk,
+            opts: shuffleArr(state.lang === 'ru' ? x.optsRu : x.optsUk)
+          }));
+        }
+
+        if (listenPool.length === 0) listenPool = shuffleArr(sourceItems);
+        listenCurrent = listenPool.shift();
+        el.listenScriptBox.textContent = listenCurrent.no;
+
+        el.listenOptions.innerHTML = '';
+        listenCurrent.opts.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-white hover:border-teal-500 text-xs sm:text-sm font-bold text-slate-800 text-center transition-all';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => {
+            if (listenAnswered) return;
+            listenAnswered = true;
+            el.listenScriptBox.classList.remove('hidden');
+            el.listenFeedback.classList.remove('hidden');
+            if (opt === listenCurrent.ans) {
+              btn.className = 'p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-bold text-emerald-900 text-center';
+              el.listenFeedback.className = 'rounded-xl p-2.5 text-xs sm:text-sm text-center font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+              el.listenFeedback.textContent = state.lang === 'ru' ? 'Верно! (+1⭐)' : 'Правильно! (+1⭐)';
+              addStar(1);
+              trackActivity('game');
+            } else {
+              btn.className = 'p-3 rounded-2xl border-2 border-rose-400 bg-rose-50 text-xs sm:text-sm font-bold text-rose-900 text-center';
+              el.listenFeedback.className = 'rounded-xl p-2.5 text-xs sm:text-sm text-center font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+              el.listenFeedback.textContent = `${state.lang === 'ru' ? 'Правильный ответ:' : 'Правильна відповідь:'} ${listenCurrent.ans}`;
+            }
+          });
+          el.listenOptions.appendChild(btn);
+        });
+        speakNorwegian(listenCurrent.no, 0.92);
+      }
+
+      function listenAnswerWithMic() {
+        if (!SpeechRec) {
+          showToast(state.lang === 'ru' ? 'Микрофон не поддерживается этим браузером' : 'Мікрофон не підтримується цим браузером');
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = 'nb-NO';
+        rec.interimResults = false;
+        el.btnListenMic.classList.add('mic-recording');
+        el.listenVoiceResult.textContent = state.lang === 'ru' ? 'Слушаю...' : 'Слухаю...';
+        rec.onresult = async (e) => {
+          const said = e.results[0][0].transcript;
+          el.listenVoiceResult.textContent = `🗣️ "${said}"`;
+          const targetNorm = normalizeStr(listenCurrent.no);
+          const saidNorm = normalizeStr(said);
+          const overlap = saidNorm.split(' ').filter(w => w.length > 1 && targetNorm.includes(w)).length;
+          if (overlap >= 2 || isNorwegianMatch(saidNorm, targetNorm)) {
+            el.listenVoiceResult.textContent = `✅ ${said} (+1⭐)`;
+            el.listenScriptBox.classList.remove('hidden');
+            addStar(1);
+            trackActivity('game');
+          } else if (state.apiKey && state.apiKey.trim().length > 10) {
+            try {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: `User heard Norwegian phrase: "${listenCurrent.no}" and replied/repeated: "${said}". In 1 short sentence in ${state.lang === 'ru' ? 'Russian' : 'Ukrainian'}, evaluate if it is natural/correct and give 1 quick tip.` }] }]
+                })
+              });
+              const data = await res.json();
+              const replyTxt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (replyTxt) el.listenVoiceResult.textContent = `🤖 ${replyTxt.trim()}`;
+            } catch (err) {}
+          } else {
+            el.listenVoiceResult.textContent = `${state.lang === 'ru' ? 'Услышано:' : 'Почуто:'} "${said}". ${state.lang === 'ru' ? 'Нажмите 👁️ Текст для проверки.' : 'Натисніть 👁️ Текст для перевірки.'}`;
+          }
+        };
+        rec.onerror = () => { el.btnListenMic.classList.remove('mic-recording'); };
+        rec.onend = () => { el.btnListenMic.classList.remove('mic-recording'); };
+        rec.start();
+      }
+
+      let picQuizPool = [];
+      let picQuizCurrent = null;
+      let picQuizAnswered = false;
+
+      function setupPicQuizRound() {
+        picQuizAnswered = false;
+        el.picQuizWordReveal.textContent = '';
+        el.picQuizFeedback.classList.add('hidden');
+
+        const allWords = getAllPracticeWords();
+        const visualWords = allWords.filter(w => w.emoji);
+        const src = visualWords.length >= 4 ? visualWords : [...EVERYDAY_VOCAB, ...NOW_VOCAB];
+        if (picQuizPool.length === 0) picQuizPool = shuffleArr(src);
+        picQuizCurrent = picQuizPool.shift();
+
+        const distractors = [];
+        for (const w of shuffleArr(src)) {
+          if (w.no !== picQuizCurrent.no && w.emoji !== picQuizCurrent.emoji && !distractors.some(d => d.no === w.no)) {
+            distractors.push(w);
+          }
+          if (distractors.length === 3) break;
+        }
+        const choices = shuffleArr([picQuizCurrent, ...distractors]);
+        el.picQuizGrid.innerHTML = '';
+        choices.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rounded-3xl border-2 border-slate-200 bg-white hover:border-amber-400 p-2.5 shadow-2xs transition-all space-y-1.5 active:scale-95';
+          btn.innerHTML = `
+            <div class="w-full h-24 rounded-2xl overflow-hidden">${getCardVisualHtml(item)}</div>
+            <div class="pic-label text-xs font-bold text-slate-400">${state.lang === 'ru' ? 'Выбрать' : 'Обрати'}</div>
+          `;
+          btn.addEventListener('click', () => {
+            if (picQuizAnswered) return;
+            picQuizAnswered = true;
+            el.picQuizWordReveal.textContent = `${picQuizCurrent.no} — ${picQuizCurrent[state.lang] || picQuizCurrent.uk}`;
+            el.picQuizFeedback.classList.remove('hidden');
+            el.picQuizGrid.querySelectorAll('button').forEach((b, i) => {
+              const ch = choices[i];
+              b.querySelector('.pic-label').textContent = ch.no;
+              b.querySelector('.pic-label').className = 'pic-label text-xs font-bold text-slate-800';
+            });
+            if (item.no === picQuizCurrent.no) {
+              btn.className = 'rounded-3xl border-2 border-emerald-500 bg-emerald-50 p-2.5 shadow-sm space-y-1.5';
+              el.picQuizFeedback.className = 'rounded-xl p-2.5 text-xs sm:text-sm text-center font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+              el.picQuizFeedback.textContent = state.lang === 'ru' ? 'Супер! Правильная картинка (+1⭐)' : 'Супер! Правильний малюнок (+1⭐)';
+              addStar(1);
+              trackActivity('game');
+            } else {
+              btn.className = 'rounded-3xl border-2 border-rose-400 bg-rose-50 p-2.5 space-y-1.5';
+              el.picQuizFeedback.className = 'rounded-xl p-2.5 text-xs sm:text-sm text-center font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+              el.picQuizFeedback.textContent = `${state.lang === 'ru' ? 'Это было:' : 'Це було:'} ${picQuizCurrent.no}`;
+            }
+          });
+          el.picQuizGrid.appendChild(btn);
+        });
+        speakNorwegian(picQuizCurrent.no, 0.9);
+      }
+
       function setupWriteWord() {
         if (writePool.length === 0) writePool = shuffleArr(getAllPracticeWords());
         writeCurrent = writePool.shift();
@@ -4671,6 +5111,16 @@
       el.btnGameModeSpeak.addEventListener('click', () => setGameSubMode('speak'));
       el.btnGameModeSentence.addEventListener('click', () => setGameSubMode('sentence'));
       el.btnGameModeCloze.addEventListener('click', () => setGameSubMode('cloze'));
+      el.btnGameModeListen.addEventListener('click', () => setGameSubMode('listen'));
+      el.btnGameModePicQuiz.addEventListener('click', () => setGameSubMode('picquiz'));
+      el.btnListenPlay.addEventListener('click', () => { if (listenCurrent) speakNorwegian(listenCurrent.no, 0.92); });
+      el.btnListenSlow.addEventListener('click', () => { if (listenCurrent) speakNorwegian(listenCurrent.no, 0.7); });
+      el.btnListenReveal.addEventListener('click', () => el.listenScriptBox.classList.toggle('hidden'));
+      el.btnListenMic.addEventListener('click', listenAnswerWithMic);
+      el.btnListenNext.addEventListener('click', setupListenRound);
+      el.btnPicQuizPlay.addEventListener('click', () => { if (picQuizCurrent) speakNorwegian(picQuizCurrent.no, 0.9); });
+      el.btnPicQuizSlow.addEventListener('click', () => { if (picQuizCurrent) speakNorwegian(picQuizCurrent.no, 0.7); });
+      el.btnPicQuizNext.addEventListener('click', setupPicQuizRound);
       el.btnClozeListen.addEventListener('click', () => {
         if (clozeCurrent && clozeCurrent.ex) speakNorwegian(clozeCurrent.ex, 0.92);
       });
@@ -4708,17 +5158,70 @@
       });
       el.btnSentenceNext.addEventListener('click', setupSentenceRound);
 
-      el.btnExportProgress.addEventListener('click', () => {
-        const payload = {
-          version: 1,
+      function buildProgressSnapshot() {
+        return {
+          version: 2,
           exportedAt: new Date().toISOString(),
           lang: state.lang,
           mode: state.mode,
           stars: state.stars,
           savedWords: state.savedWords,
           generatedDecks: state.generatedDecks,
-          completedLessons: state.completedLessons
+          completedLessons: state.completedLessons,
+          studyPlanDone: state.studyPlanDone,
+          streak: state.streak,
+          dailyActivity: state.dailyActivity,
+          srsRaw: safeGet('snakk_srs_v1', '{}')
         };
+      }
+
+      function applyProgressSnapshot(data) {
+        if (!data || typeof data !== 'object') throw new Error('Invalid backup');
+        if (data.stars && typeof data.stars === 'object') {
+          state.stars = { adult: Number(data.stars.adult || 0), child: Number(data.stars.child || 0) };
+          safeSet('snakk_stars_adult', String(state.stars.adult));
+          safeSet('snakk_stars_child', String(state.stars.child));
+          el.streakCount.textContent = String(state.stars[state.mode] || 0);
+        }
+        if (data.savedWords) {
+          state.savedWords = data.savedWords;
+          safeSet('snakk_words_adult', JSON.stringify(state.savedWords.adult || []));
+          safeSet('snakk_words_child', JSON.stringify(state.savedWords.child || []));
+        }
+        if (data.generatedDecks) {
+          state.generatedDecks = data.generatedDecks;
+          safeSet('snakk_gen_adult', JSON.stringify(state.generatedDecks.adult || []));
+          safeSet('snakk_gen_child', JSON.stringify(state.generatedDecks.child || []));
+        }
+        if (data.completedLessons) {
+          state.completedLessons = data.completedLessons;
+          safeSet('snakk_lessons_adult', JSON.stringify(state.completedLessons.adult || []));
+          safeSet('snakk_lessons_child', JSON.stringify(state.completedLessons.child || []));
+        }
+        if (data.studyPlanDone) {
+          state.studyPlanDone = data.studyPlanDone;
+          safeSet('snakk_plan_adult', JSON.stringify(state.studyPlanDone.adult || []));
+          safeSet('snakk_plan_child', JSON.stringify(state.studyPlanDone.child || []));
+        }
+        if (data.streak) {
+          state.streak = data.streak;
+          safeSet('snakk_streak_adult', JSON.stringify(state.streak.adult || { count: 0, lastDate: '' }));
+          safeSet('snakk_streak_child', JSON.stringify(state.streak.child || { count: 0, lastDate: '' }));
+        }
+        if (data.dailyActivity) {
+          state.dailyActivity = data.dailyActivity;
+          safeSet('snakk_daily_adult', JSON.stringify(state.dailyActivity.adult || {}));
+          safeSet('snakk_daily_child', JSON.stringify(state.dailyActivity.child || {}));
+        }
+        if (data.srsRaw) safeSet('snakk_srs_v1', String(data.srsRaw));
+        updateSavedBadge();
+        renderHome();
+        renderFlashcards();
+        renderCourse();
+      }
+
+      el.btnExportProgress.addEventListener('click', () => {
+        const payload = buildProgressSnapshot();
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -4734,28 +5237,7 @@
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const data = JSON.parse(String(reader.result || '{}'));
-            if (data.stars && typeof data.stars === 'object') {
-              state.stars = { adult: Number(data.stars.adult || 0), child: Number(data.stars.child || 0) };
-              safeSet('snakk_stars_adult', String(state.stars.adult));
-              safeSet('snakk_stars_child', String(state.stars.child));
-              el.streakCount.textContent = String(state.stars[state.mode] || 0);
-            }
-            if (data.savedWords) {
-              state.savedWords = data.savedWords;
-              safeSet('snakk_saved', JSON.stringify(state.savedWords));
-            }
-            if (data.generatedDecks) {
-              state.generatedDecks = data.generatedDecks;
-              safeSet('snakk_gen_decks', JSON.stringify(state.generatedDecks));
-            }
-            if (data.completedLessons) {
-              state.completedLessons = data.completedLessons;
-              safeSet('snakk_done_lessons', JSON.stringify(state.completedLessons));
-            }
-            updateSavedBadge();
-            renderFlashcards();
-            renderCourse();
+            applyProgressSnapshot(JSON.parse(String(reader.result || '{}')));
             showToast(t('tImported'));
           } catch {
             showToast(t('tImportErr'));
@@ -4765,17 +5247,170 @@
         e.target.value = '';
       });
 
+      // ---------- Google Drive Sync (GIS + appDataFolder) ----------
+      let gdriveAccessToken = '';
+      el.inputGoogleClientId.value = safeGet('snakk_gdrive_client_id', '');
+
+      function loadGisScript() {
+        return new Promise((resolve, reject) => {
+          if (window.google && window.google.accounts && window.google.accounts.oauth2) return resolve();
+          const s = document.createElement('script');
+          s.src = 'https://accounts.google.com/gsi/client';
+          s.async = true;
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('Не вдалося завантажити Google Identity'));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function findDriveBackupFile() {
+        const res = await fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27snakknorsk_progress.json%27&fields=files(id,name,modifiedTime)', {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!res.ok) throw new Error(`Drive HTTP ${res.status}`);
+        const data = await res.json();
+        return (data.files && data.files[0]) || null;
+      }
+
+      el.btnGdriveSignIn.addEventListener('click', async () => {
+        const cid = el.inputGoogleClientId.value.trim();
+        if (!cid) {
+          el.gdriveStatus.textContent = '⚠️ Вставте Google OAuth Client ID з Google Cloud Console.';
+          return;
+        }
+        safeSet('snakk_gdrive_client_id', cid);
+        el.gdriveStatus.textContent = '⏳ Вхід через Google...';
+        try {
+          await loadGisScript();
+          const client = window.google.accounts.oauth2.initTokenClient({
+            client_id: cid,
+            scope: 'https://www.googleapis.com/auth/drive.appdata',
+            callback: (resp) => {
+              if (resp && resp.access_token) {
+                gdriveAccessToken = resp.access_token;
+                el.btnGdrivePush.disabled = false;
+                el.btnGdrivePull.disabled = false;
+                el.gdriveStatus.textContent = '✅ Google підключено! Можете зберігати або завантажувати прогрес.';
+              } else {
+                el.gdriveStatus.textContent = '❌ Не вдалося отримати доступ до Google Drive.';
+              }
+            }
+          });
+          client.requestAccessToken({ prompt: 'consent' });
+        } catch (err) {
+          el.gdriveStatus.textContent = `❌ ${err.message}`;
+        }
+      });
+
+      el.btnGdrivePush.addEventListener('click', async () => {
+        if (!gdriveAccessToken) return;
+        el.gdriveStatus.textContent = '⏳ Збереження у Google Drive...';
+        try {
+          const existing = await findDriveBackupFile();
+          const content = JSON.stringify(buildProgressSnapshot());
+          const boundary = 'snakknorsk_boundary_77';
+          const meta = JSON.stringify(existing ? { name: 'snakknorsk_progress.json' } : { name: 'snakknorsk_progress.json', parents: ['appDataFolder'] });
+          const body = `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+${meta}
+--${boundary}
+Content-Type: application/json
+
+${content}
+--${boundary}--`;
+          const url = existing
+            ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+          const res = await fetch(url, {
+            method: existing ? 'PATCH' : 'POST',
+            headers: {
+              Authorization: `Bearer ${gdriveAccessToken}`,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body
+          });
+          if (!res.ok) throw new Error(`Drive upload HTTP ${res.status}`);
+          el.gdriveStatus.textContent = `✅ Прогрес збережено в Google Drive (${new Date().toLocaleTimeString()})`;
+          showToast('☁️ Збережено в Google Drive');
+        } catch (err) {
+          el.gdriveStatus.textContent = `❌ ${err.message}`;
+        }
+      });
+
+      el.btnGdrivePull.addEventListener('click', async () => {
+        if (!gdriveAccessToken) return;
+        el.gdriveStatus.textContent = '⏳ Пошук резервної копії в Drive...';
+        try {
+          const existing = await findDriveBackupFile();
+          if (!existing) {
+            el.gdriveStatus.textContent = 'ℹ️ У Google Drive ще немає збереженого прогресу.';
+            return;
+          }
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`, {
+            headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+          });
+          if (!res.ok) throw new Error(`Drive download HTTP ${res.status}`);
+          const data = await res.json();
+          applyProgressSnapshot(data);
+          el.gdriveStatus.textContent = '✅ Прогрес успішно відновлено з Google Drive!';
+          showToast('⬇️ Прогрес завантажено з Google Drive');
+        } catch (err) {
+          el.gdriveStatus.textContent = `❌ ${err.message}`;
+        }
+      });
+
+      // ---------- Safe PWA Service Worker Update (Preserves Progress) ----------
+      let swRegistration = null;
+      let swWaitingWorker = null;
+
       if (location.protocol === 'https:' || location.hostname === 'localhost') {
         const manifestLink = document.createElement('link');
         manifestLink.rel = 'manifest';
         manifestLink.href = './manifest.json';
         document.head.appendChild(manifestLink);
         if ('serviceWorker' in navigator) {
-          window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          window.addEventListener('load', async () => {
+            try {
+              swRegistration = await navigator.serviceWorker.register('./sw.js');
+              if (swRegistration.waiting) {
+                swWaitingWorker = swRegistration.waiting;
+                el.swUpdateBanner.classList.remove('hidden');
+              }
+              swRegistration.addEventListener('updatefound', () => {
+                const nw = swRegistration.installing;
+                if (!nw) return;
+                nw.addEventListener('statechange', () => {
+                  if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                    swWaitingWorker = nw;
+                    el.swUpdateBanner.classList.remove('hidden');
+                  }
+                });
+              });
+            } catch (e) {}
           });
         }
       }
+
+      el.btnSwReload.addEventListener('click', () => {
+        if (swWaitingWorker) swWaitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        window.location.reload();
+      });
+
+      el.btnCheckSwUpdate.addEventListener('click', async () => {
+        if (!swRegistration) {
+          showToast('Оновлення кешу доступне на HTTPS-хостингу (Netlify / GitHub Pages)');
+          return;
+        }
+        await swRegistration.update().catch(() => {});
+        if (swRegistration.waiting) {
+          swWaitingWorker = swRegistration.waiting;
+          el.swUpdateBanner.classList.remove('hidden');
+          showToast('🔄 Знайдено нову версію! Натисніть «Оновити зараз».');
+        } else {
+          showToast('✅ У вас найновіша версія (v17)');
+        }
+      });
       el.btnResetMatch.addEventListener('click', setupMatchRound);
 
       el.btnWriteHintAudio.addEventListener('click', () => { if (writeCurrent) speakNorwegian(writeCurrent.no, 0.85); });
@@ -5045,8 +5680,737 @@
       renderApiStatus();
       renderScenarios();
       renderChat();
+
+      // ===== v2 integration: quiz, sounds, pronunciation, grammar tests, role-play dialogues =====
+      (() => {
+      const getAll0 = getAllPracticeWords;
+      getAllPracticeWords = function () { const seen = new Set(); return getAll0().filter(w => { const k = (w.no || '').toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); };
+      })();
+(() => {
+  const $ = id => document.getElementById(id);
+  const tx = (uk, ru) => state.lang === 'ru' ? ru : uk;
+  const base = w => w.no.replace(/^(å|en|ei|et)\s+/, '');
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ON = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-900 text-white';
+  const OFF = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200';
+  const PRAISE = ['Bra!', 'Supert!', 'Helt riktig!', 'Flott!', 'Utmerket!', 'Perfekt!', '👍'];
+  const hasKey = () => state.apiKey && state.apiKey.trim().length >= 10;
+
+  // ---------- UI injection ----------
+  el.btnGameModeCloze.insertAdjacentHTML('afterend',
+    `<button id="btnGameModeX" type="button" class="${OFF}">🧠 Quiz</button><button id="btnGameModeSounds" type="button" class="${OFF}">🔤 Lyder</button>`);
+  el.gamePanelSentence.insertAdjacentHTML('afterend', `
+    <div id="gamePanelX" class="hidden bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm max-w-lg w-full mx-auto space-y-3">
+      <div id="xTip" class="hidden rounded-2xl bg-teal-50 border border-teal-100 p-3 text-xs text-teal-900 leading-snug"></div>
+      <div id="xKinds" class="flex flex-wrap gap-1.5"></div>
+      <div id="xQ" class="text-center py-2 space-y-1"></div>
+      <div id="xOpts" class="grid grid-cols-1 gap-2"></div>
+      <div id="xFb" class="hidden rounded-xl p-2.5 text-xs sm:text-sm font-semibold text-center"></div>
+    </div>
+    <div id="gamePanelSounds" class="hidden bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm max-w-lg w-full mx-auto space-y-2"></div>`);
+  const btnX = $('btnGameModeX'), btnS = $('btnGameModeSounds'), pX = $('gamePanelX'), pS = $('gamePanelSounds');
+  const main = [el.btnGameModeMatch, el.btnGameModeWrite, el.btnGameModeSpeak, el.btnGameModeSentence, el.btnGameModeCloze];
+  const mainPanels = [el.gamePanelMatch, el.gamePanelWrite, el.gamePanelSpeak, el.gamePanelSentence, el.gamePanelCloze];
+  const resetMine = () => { pX.classList.add('hidden'); pS.classList.add('hidden'); btnX.className = OFF; btnS.className = OFF; };
+  main.forEach(b => b.addEventListener('click', resetMine));
+  $('tabGames').addEventListener('click', resetMine);
+  function showMine(which) {
+    mainPanels.forEach(p => p.classList.add('hidden')); main.forEach(b => b.className = OFF); resetMine();
+    if (which === 'X') { btnX.className = ON; pX.classList.remove('hidden'); nextQ(); }
+    else { btnS.className = ON; pS.classList.remove('hidden'); renderSounds(); }
+  }
+  btnX.addEventListener('click', () => showMine('X'));
+  btnS.addEventListener('click', () => showMine('S'));
+
+  // ---------- Quiz: gender / cloze / verb forms / dictation (uses the chapter filter above) ----------
+  let kind = 'gender', cur = null, firstTry = true, streak = 0;
+  const KINDS = { gender: ['en · ei · et', 'en · ei · et'], forms: ['Дієслова', 'Глаголы'], dict: ['Диктант', 'Диктант'] };
+  function renderKinds() {
+    $('xKinds').innerHTML = '';
+    Object.keys(KINDS).forEach(k => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = k === kind ? ON : OFF; b.textContent = KINDS[k][state.lang === 'ru' ? 1 : 0];
+      b.addEventListener('click', () => { kind = k; nextQ(); }); $('xKinds').appendChild(b);
+    });
+  }
+  function renderTip() {
+    const tip = $('xTip'), m = /^\d+$/.test(gameSourceFilter) && NOW_CHAPTERS.find(c => c.id === 'now' + gameSourceFilter);
+    if (!m) { tip.classList.add('hidden'); return; }
+    tip.classList.remove('hidden');
+    tip.innerHTML = `<b></b> <span></span>`;
+    tip.querySelector('b').textContent = '📘 ' + (m.grammarTitle[state.lang] || '') + ':';
+    tip.querySelector('span').textContent = m.grammarDesc[state.lang] || '';
+  }
+  function finish(ok, explain, speakText) {
+    const fb = $('xFb'); fb.classList.remove('hidden');
+    [...$('xOpts').querySelectorAll('button')].forEach(b => b.disabled = true);
+    if (ok) {
+      streak++; if (firstTry) addStar(1);
+      fb.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-semibold text-center bg-emerald-50 text-emerald-800 border border-emerald-200';
+      fb.textContent = pick(PRAISE) + (streak > 2 ? ` · ${streak}🔥` : '');
+      setTimeout(nextQ, 1000);
+    } else {
+      streak = 0;
+      fb.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-semibold text-center bg-amber-50 text-amber-900 border border-amber-200';
+      fb.textContent = explain;
+      if (speakText) speakNorwegian(speakText, 0.8);
+      const nb = document.createElement('button'); nb.type = 'button';
+      nb.className = 'mt-2 px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold block mx-auto';
+      nb.textContent = tx('Далі →', 'Дальше →'); nb.addEventListener('click', nextQ); fb.appendChild(nb);
+    }
+  }
+  function options(correct, wrongs, onPick) {
+    const box = $('xOpts'); box.innerHTML = '';
+    shuffleArr([correct, ...wrongs]).forEach(o => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'px-3 py-2.5 rounded-xl border-2 border-slate-200 hover:border-teal-500 bg-white text-sm font-semibold text-slate-800 transition-colors';
+      b.textContent = o;
+      b.addEventListener('click', () => {
+        const ok = o === correct;
+        if (!ok) { firstTry = false; b.className = b.className.replace('border-slate-200', 'border-rose-400 bg-rose-50'); }
+        else b.className = b.className.replace('border-slate-200', 'border-emerald-500 bg-emerald-50');
+        onPick(ok);
+      });
+      box.appendChild(b);
+    });
+  }
+  function nextQ() {
+    renderKinds(); renderTip(); firstTry = true;
+    $('xFb').classList.add('hidden'); $('xFb').innerHTML = ''; $('xOpts').innerHTML = '';
+    const all = getAllPracticeWords(), q = $('xQ');
+    if (kind === 'gender') {
+      const pool = all.filter(w => /^(en|ei|et) /.test(w.no)); if (!pool.length) return noData();
+      const w = pick(pool), art = w.no.split(' ')[0];
+      q.innerHTML = `<div class="text-4xl"></div><div class="text-2xl font-extrabold"></div><div class="text-sm text-slate-500"></div>`;
+      q.children[0].textContent = w.emoji || '❓'; q.children[1].textContent = '___ ' + base(w); q.children[2].textContent = w[state.lang] || w.uk;
+      options(art, ['en', 'ei', 'et'].filter(a => a !== art), ok => finish(ok, `${w.no} — ${w.forms || ''}`, w.no));
+    } else if (kind === 'cloze') {
+      for (let n = 0; n < 40; n++) {
+        const w = pick(all.filter(x => x.ex && x.ex !== x.no)); if (!w) break;
+        const cands = [base(w), ...(w.forms || '').split(',').map(s => s.trim().replace(/^har /, ''))].filter(Boolean).sort((a, b) => b.length - a.length);
+        let hit = null, re;
+        for (const c of cands) { re = new RegExp('(^|[^\\p{L}])(' + esc(c) + ')(?![\\p{L}])', 'iu'); const m = re.exec(w.ex); if (m) { hit = m[2]; break; } }
+        if (!hit) continue;
+        const sentence = w.ex.replace(re, (m, p) => p + '____');
+        const wrongs = shuffleArr(all.filter(x => x.pos === w.pos && base(x) !== base(w)).map(base)).slice(0, 3);
+        if (wrongs.length < 3) continue;
+        q.innerHTML = `<div class="text-xs uppercase tracking-wider text-slate-400"></div><div class="text-xl font-bold leading-snug"></div><div class="text-sm text-slate-500"></div>`;
+        q.children[0].textContent = tx('Вставте слово', 'Вставьте слово'); q.children[1].textContent = sentence; q.children[2].textContent = (w.emoji || '') + ' ' + (w[state.lang] || w.uk);
+        options(hit, wrongs, ok => finish(ok, `${w.ex}`, w.ex)); return;
+      }
+      noData();
+    } else if (kind === 'forms') {
+      const vs = all.filter(w => w.pos === 'v.' && (w.forms || '').split(',').length === 3); if (vs.length < 4) return noData();
+      const w = pick(vs), slot = Math.random() < 0.5 ? 1 : 2, ans = w.forms.split(',')[slot].trim();
+      const wrongs = shuffleArr(vs.filter(x => x !== w)).slice(0, 3).map(x => x.forms.split(',')[slot].trim());
+      q.innerHTML = `<div class="text-4xl"></div><div class="text-2xl font-extrabold"></div><div class="text-sm text-slate-500"></div>`;
+      q.children[0].textContent = w.emoji || '🔤'; q.children[1].textContent = w.no;
+      q.children[2].textContent = slot === 1 ? tx('Минулий час (preteritum)?', 'Прошедшее время (preteritum)?') : tx('Перфект (har + …)?', 'Перфект (har + …)?');
+      options(ans, wrongs, ok => finish(ok, `${w.no}: ${w.forms}`, ans));
+    } else {
+      const w = pick(all);
+      q.innerHTML = `<button type="button" class="text-5xl">🔊</button><div class="text-sm text-slate-500"></div>`;
+      q.children[1].textContent = tx('Послухайте і напишіть норвезькою', 'Послушайте и напишите по-норвежски');
+      q.children[0].addEventListener('click', () => speakNorwegian(w.no, 0.8)); setTimeout(() => speakNorwegian(w.no, 0.8), 150);
+      const box = $('xOpts');
+      box.innerHTML = `<input type="text" autocapitalize="off" autocomplete="off" class="px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-teal-600 outline-none text-sm text-center"><button type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold">OK</button>`;
+      const inp = box.children[0], go = () => { const ok = isNorwegianMatch(inp.value, w.no); if (!ok) firstTry = false; finish(ok, `${w.no} — ${w[state.lang] || w.uk}`, w.no); };
+      box.children[1].addEventListener('click', go); inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    }
+  }
+  const noData = () => { $('xQ').textContent = tx('Недостатньо слів у цьому розділі — оберіть «Усі».', 'Недостаточно слов в этом разделе — выберите «Все».'); };
+
+  // ---------- Sound guide ----------
+  const SOUNDS = [
+    ['å', 'båt', 'як відкрите «о»', 'как открытое «о»'], ['ø', 'søt', 'як німецьке ö: «е» з округленими губами', 'как немецкое ö: «е» с округлёнными губами'],
+    ['æ', 'bær', 'широке «е», майже «а»', 'широкое «э», почти «а»'], ['y', 'by', 'вимовляйте «і» з губами як для «у»', 'говорите «и» с губами как для «у»'],
+    ['u', 'hus', 'між «у» і «ю», губи вперед', 'между «у» и «ю», губы вперёд'], ['kj', 'kjøpe', 'м’який шиплячий, як «х’» з посвистом', 'мягкий шипящий, как «х’» со свистом'],
+    ['sj / skj', 'sjø', 'як «ш» з округленими губами', 'как «ш» с округлёнными губами'], ['rs', 'norsk', 'читається як «ш»: «нош-к»', 'читается как «ш»: «ношк»'],
+    ['ei', 'nei', 'дифтонг «ей»', 'дифтонг «ей»'], ['øy', 'øye', 'дифтонг «ёй»', 'дифтонг «ёй»'], ['au', 'sau', 'дифтонг «æу»: «сæу»', 'дифтонг «æу»: «сæу»'],
+    ['hv', 'hva', 'h німа: «ва»', 'h не читается: «ва»'], ['-d, -g, -t', 'land, tog, det', 'часто німі в кінці слова', 'часто не читаются в конце слова']
+  ];
+  function renderSounds() {
+    pS.innerHTML = `<div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1"></div>`;
+    pS.firstChild.textContent = tx('Особливі звуки норвезької — натисніть 🔊', 'Особые звуки норвежского — нажмите 🔊');
+    SOUNDS.forEach(([k, w, uk, ru]) => {
+      const r = document.createElement('div'); r.className = 'flex items-center gap-3 rounded-2xl border border-slate-200 p-2.5';
+      r.innerHTML = `<div class="w-14 shrink-0 text-center text-xl font-extrabold text-teal-700"></div><div class="flex-1 min-w-0"><div class="font-bold text-sm"></div><div class="text-xs text-slate-500"></div></div><button type="button" class="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100">🔊</button>`;
+      r.children[0].textContent = k; r.querySelector('.font-bold').textContent = w; r.querySelector('.text-slate-500').textContent = state.lang === 'ru' ? ru : uk;
+      r.querySelector('button').addEventListener('click', () => speakNorwegian(w.split(', ')[0], 0.8)); pS.appendChild(r);
+    });
+  }
+
+  // ---------- Pronunciation: record -> browser check -> Gemini audio check -> voice correction ----------
+  const mic = $('btnSpeakMic'), mic2 = mic.cloneNode(true); mic.replaceWith(mic2); el.btnSpeakMic = mic2;
+  let busy = false, rec = null, recognized = '', fails = 0;
+  async function toWavB64(blob) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), ab = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const ch = ab.getChannelData(0), ratio = ab.sampleRate / 16000, n = Math.floor(ch.length / ratio), pcm = new Int16Array(n);
+    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)])); pcm[i] = v < 0 ? v * 32768 : v * 32767; }
+    const h = new DataView(new ArrayBuffer(44)), w = (o, s) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); h.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true);
+    h.setUint32(24, 16000, true); h.setUint32(28, 32000, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); w(36, 'data'); h.setUint32(40, n * 2, true);
+    const bytes = new Uint8Array(44 + n * 2); bytes.set(new Uint8Array(h.buffer), 0); bytes.set(new Uint8Array(pcm.buffer), 44);
+    let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    try { ctx.close(); } catch (e) {} return btoa(bin);
+  }
+  async function askGemini(blob, target) {
+    const data = await toWavB64(blob), lang = state.lang === 'ru' ? 'Russian' : 'Ukrainian';
+    const prompt = `A learner of Norwegian Bokmål was asked to say: "${target}". Listen to the audio. Decide if they said these words clearly enough for a native speaker to understand. Be lenient about accent, but not about wrong, missing or swapped words or clearly wrong vowels/consonants. Silence or noise means not ok. Reply only JSON: {"ok":boolean,"heard":"what you heard","tip":"one short tip in ${lang} on what to fix, max 15 words, empty if ok"}`;
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'audio/wav', data } }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json(); return JSON.parse((j?.candidates?.[0]?.content?.parts?.[0]?.text || '{}').replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
+  }
+  function say(cls, text) { el.speakFeedback.classList.remove('hidden'); el.speakFeedback.className = 'rounded-xl p-2.5 text-xs sm:text-sm font-semibold ' + cls; el.speakFeedback.textContent = text; }
+  function good() {
+    fails = 0; addStar(1); say('bg-emerald-50 text-emerald-800 border border-emerald-200', pick(PRAISE));
+    el.speakHeardText.textContent = ''; setTimeout(setupSpeakWord, 1100);
+  }
+  function bad(tip, heard) {
+    fails++; const t = speakCurrent;
+    el.speakHeardText.textContent = heard ? `${tx('Почуто', 'Услышано')}: "${heard}"` : '';
+    if (fails >= 3) {
+      saveWordToDeck(t.no, t[state.lang] || t.uk, t.ex || ''); fails = 0;
+      say('bg-slate-50 text-slate-700 border border-slate-200', tx('Повернемось до цього слова пізніше — додано в картки.', 'Вернёмся к этому слову позже — добавлено в карточки.'));
+      speakNorwegian(t.no, 0.7); setTimeout(setupSpeakWord, 2600); return;
+    }
+    say('bg-amber-50 text-amber-900 border border-amber-200', (tip ? tip + ' ' : '') + tx('Послухайте і спробуйте ще раз 👂', 'Послушайте и попробуйте ещё раз 👂'));
+    speakNorwegian(t.no, 0.75);
+  }
+  async function judge(blob) {
+    const target = speakCurrent.no;
+    if (recognized && isNorwegianMatch(recognized, target)) return good();
+    if (hasKey()) {
+      el.speakHeardText.textContent = tx('Аналізую…', 'Анализирую…');
+      try { const r = await askGemini(blob, target); return r.ok ? good() : bad(r.tip, r.heard); } catch (e) { /* fall back to browser result */ }
+    }
+    if (recognized) return bad('', recognized);
+    el.speakHeardText.textContent = tx('Не розчув. Спробуйте ще раз.', 'Не расслышал. Попробуйте ещё раз.');
+  }
+  mic2.addEventListener('click', async () => {
+    if (busy) { if (rec && rec.state === 'recording') rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) return showToast(tx('Запис звуку не підтримується цим браузером', 'Запись звука не поддерживается этим браузером'));
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return showToast(tx('Дозвольте доступ до мікрофона', 'Разрешите доступ к микрофону')); }
+    busy = true; recognized = ''; mic2.classList.add('mic-recording'); el.speakFeedback.classList.add('hidden');
+    el.speakHeardText.textContent = tx('Слухаю… натисніть ще раз, щоб завершити', 'Слушаю… нажмите ещё раз, чтобы завершить');
+    let sr = null; if (SpeechRec) { try { sr = new SpeechRec(); sr.lang = 'nb-NO'; sr.interimResults = false; sr.onresult = e => { recognized = e.results[0][0].transcript; }; sr.start(); } catch (e) { sr = null; } }
+    const chunks = [], mr = new MediaRecorder(stream); rec = mr;
+    mr.ondataavailable = e => chunks.push(e.data);
+    mr.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop()); mic2.classList.remove('mic-recording'); busy = false;
+      try { sr && sr.stop(); } catch (e) {} await new Promise(r => setTimeout(r, 400)); judge(new Blob(chunks, { type: mr.mimeType }));
+    };
+    mr.start(); setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 6000);
+  });
+})();
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const tx = (uk, ru) => state.lang === 'ru' ? ru : uk;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const ON = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-900 text-white';
+  const OFF = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200';
+  // sentence | correct | wrong...
+  const GT = {
+    1: ['Jeg ___ Olena.|heter|hete|het|heite', 'Han ___ fra England.|kommer|komme|kom|kommet', '___ bor du?|Hvor|Hva|Hvem|Hvis', 'Vi ___ i Norge nå.|bor|bo|bodde|boer', '___ er det? – Det er Peter.|Hvem|Hva|Hvor|Når'],
+    2: ['Jeg har ___ bil.|en|ei|et', 'Hun har ___ søster.|ei|en|et', 'Jeg bor i ___ stort hus.|et|en|ei', 'I morgen ___ på jobb.|skal jeg|jeg skal|skal|jeg', 'Jeg har to ___.|søstre|søster|søstera|søstrer'],
+    3: ['Jeg kjøpte en bil. ___ er rød.|Bilen|Bil|Bila|Bilet', 'Jeg har ei bok. ___ er interessant.|Boka|Boket|Bok|Bokn', 'Jeg ser ___ .|huset|husen|husa|husete', 'Jeg bor ___ i Oslo.|ikke|ingen|nei|ei', 'Han er ___ lærer, han er student.|ikke|nei|inte|ikkje'],
+    4: ['Jeg kan ___ norsk.|snakke|snakker|snakket|snakkes', 'Hun må ___ i morgen.|jobbe|jobber|jobbet|jobbes', 'Vi vil ___ en kopp kaffe.|ha|har|hatt|å ha', 'Jeg skal ___ til Oslo i morgen.|reise|reiser|reist|å reise', 'Kan du ___ meg?|hjelpe|hjelper|hjalp|hjelpet'],
+    5: ['Det er ___ bil. (en bil)|min|mi|mitt', 'Det er ___ søster. (ei søster)|mi|min|mitt', 'Det er ___ hus. (et hus)|mitt|min|mi', 'Jeg har to ___ .|barn|barna|barner|barnen', 'Det er ___ jakke. (ei jakke)|di|din|ditt'],
+    6: ['I går ___ jeg på kino.|var|er|har vært|være', 'Vi ___ pizza i går.|spiste|spiser|spist|spise', 'Jeg bor ___ Norge.|i|på|til|fra', 'Hun reiser ___ Oslo i morgen.|til|på|i|fra', 'Han ___ norsk i fjor.|lærte|lærer|lært|lære'],
+    7: ['Jeg har ___ norsk i to år.|lært|lærer|lærte|lære', 'Hun har ___ til Norge.|kommet|kom|kommer|komme', 'Vi har ___ mat.|kjøpt|kjøpte|kjøper|kjøpe', 'Jeg er trøtt, ___ jeg har jobbet mye.|fordi|men|eller|hvis', 'Jeg vil gjerne komme, ___ jeg har ikke tid.|men|fordi|hvis|så'],
+    8: ['Bilen er ___ .|ny|nytt|nye', 'Huset er ___ .|stort|stor|store', 'Jeg har to ___ barn.|små|liten|lite|smått', 'Jeg har en ___ bil.|rød|rødt|røde', 'Brødet er ___ .|godt|god|gode'],
+    9: ['___ du hjelpe meg, vær så snill?|Kunne|Hva|Hvor|Når', 'Jeg ___ gjerne ha en time.|vil|må|er|har', 'Jeg lurer på ___ du har tid.|om|at|hvis|fordi', 'Kan du si ___ banken ligger?|hvor|hva|hvem|om', 'Med vennlig ___ , Anna|hilsen|hei|takk|ha det'],
+    10: ['Jeg ___ at norsk er viktig.|mener|mening|menes|menende', 'Jeg er ___ med deg.|enig|enige|enighet|enda', 'Du ___ øve hver dag.|burde|burden|burdet|å burde', 'Etter min ___ er det viktig.|mening|meninger|meningen|menes', 'Det er ___ å delta i samfunnet.|viktig|viktige|viktigt|vikt']
+  };
+  let best = {}; try { best = JSON.parse(safeGet('snakk_gram_best', '{}')) || {}; } catch (e) {}
+  let ch = 1, qs = [], qi = 0, score = 0, started = false;
+
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'btnGameModeTest'; btn.className = OFF; btn.textContent = '📝 Test';
+  $('btnGameModeSounds').after(btn);
+  const panel = document.createElement('div'); panel.id = 'gamePanelTest';
+  panel.className = 'hidden bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm max-w-lg w-full mx-auto space-y-3';
+  $('gamePanelSounds').after(panel);
+  const bar = btn.parentElement, others = [...bar.querySelectorAll('button')].filter(b => b !== btn);
+  const hideMine = () => { panel.classList.add('hidden'); btn.className = OFF; };
+  others.forEach(b => b.addEventListener('click', hideMine)); $('tabGames').addEventListener('click', hideMine);
+  btn.addEventListener('click', () => {
+    [el.gamePanelMatch, el.gamePanelWrite, el.gamePanelSpeak, el.gamePanelSentence, el.gamePanelCloze, $('gamePanelX'), $('gamePanelSounds')].forEach(p => p && p.classList.add('hidden'));
+    others.forEach(b => b.className = OFF); btn.className = ON; panel.classList.remove('hidden'); started = false; render();
+  });
+
+  function chapterInfo() { return NOW_CHAPTERS.find(c => c.id === 'now' + ch); }
+  function chips() {
+    const w = document.createElement('div'); w.className = 'flex flex-wrap gap-1.5';
+    for (let n = 1; n <= 10; n++) {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = (n === ch ? ON : OFF) + ' !px-2.5'; b.textContent = n + (best[n] >= 4 ? ' ✅' : '');
+      b.addEventListener('click', () => { ch = n; started = false; render(); }); w.appendChild(b);
+    }
+    return w;
+  }
+  function render() {
+    panel.innerHTML = ''; const info = chapterInfo();
+    const h = document.createElement('div'); h.className = 'text-xs font-semibold uppercase tracking-wider text-slate-400'; h.textContent = tx('Міні-тест з граматики · розділ', 'Мини-тест по грамматике · глава');
+    panel.append(h, chips());
+    if (!started) {
+      const card = document.createElement('div'); card.className = 'rounded-2xl bg-teal-50 border border-teal-100 p-3.5 space-y-1.5';
+      card.innerHTML = '<div class="font-bold text-sm text-teal-900"></div><div class="text-xs text-teal-900 leading-relaxed"></div><div class="text-xs text-teal-800 italic"></div>';
+      card.children[0].textContent = '📘 ' + (info ? info.grammarTitle[state.lang] : ''); card.children[1].textContent = info ? info.grammarDesc[state.lang] : '';
+      card.children[2].textContent = info && info.exampleNo ? info.exampleNo : '';
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold';
+      go.textContent = tx('Почати тест (5 питань)', 'Начать тест (5 вопросов)') + (best[ch] != null ? ` · ${tx('рекорд', 'рекорд')} ${best[ch]}/5` : '');
+      go.addEventListener('click', start); panel.append(card, go);
+    }
+  }
+  function start() {
+    qs = shuffleArr(GT[ch].map(s => { const [sent, ok, ...wr] = s.split('|'); return { sent, ok, opts: shuffleArr([ok, ...wr]) }; })); qi = 0; score = 0; started = true; ask();
+  }
+  function ask() {
+    render(); const q = qs[qi], info = chapterInfo();
+    const prog = document.createElement('div'); prog.className = 'h-1.5 rounded-full bg-slate-200 overflow-hidden'; prog.innerHTML = `<div class="h-full bg-emerald-500" style="width:${qi / 5 * 100}%"></div>`;
+    const sent = document.createElement('div'); sent.className = 'text-center text-xl font-bold leading-snug py-3'; sent.textContent = q.sent;
+    const box = document.createElement('div'); box.className = 'grid grid-cols-2 gap-2';
+    const fb = document.createElement('div'); fb.className = 'hidden rounded-xl p-2.5 text-xs sm:text-sm font-semibold text-center';
+    q.opts.forEach(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = o;
+      b.className = 'px-3 py-2.5 rounded-xl border-2 border-slate-200 hover:border-teal-500 bg-white text-sm font-semibold transition-colors';
+      b.addEventListener('click', () => {
+        [...box.children].forEach(x => { x.disabled = true; if (x.textContent === q.ok) x.className = x.className.replace('border-slate-200', 'border-emerald-500 bg-emerald-50'); });
+        const full = q.sent.replace('___', q.ok);
+        fb.classList.remove('hidden');
+        if (o === q.ok) {
+          score++; fb.className += ' bg-emerald-50 text-emerald-800 border border-emerald-200'; fb.textContent = pick(['Bra!', 'Supert!', 'Helt riktig!', 'Flott!']);
+          setTimeout(next, 900);
+        } else {
+          b.className = b.className.replace('border-slate-200', 'border-rose-400 bg-rose-50');
+          fb.className += ' bg-amber-50 text-amber-900 border border-amber-200'; fb.textContent = full.replace(/\s*\(.*?\)/, '') + (info ? ' — ' + info.grammarTitle[state.lang] : '');
+          speakNorwegian(full.replace(/\s*\(.*?\)/, ''), 0.85);
+          const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'mt-2 px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold block mx-auto'; nb.textContent = tx('Далі →', 'Дальше →'); nb.addEventListener('click', next); fb.appendChild(nb);
+        }
+      });
+      box.appendChild(b);
+    });
+    panel.append(prog, sent, box, fb);
+  }
+  function next() { qi++; if (qi < 5) return ask(); finish(); }
+  function finish() {
+    render(); const first = best[ch] == null || score > best[ch];
+    if (first) { best[ch] = Math.max(score, best[ch] || 0); safeSet('snakk_gram_best', JSON.stringify(best)); }
+    if (score >= 4 && first) addStar(2);
+    const r = document.createElement('div'); r.className = 'text-center space-y-2 py-3';
+    r.innerHTML = '<div class="text-4xl"></div><div class="text-2xl font-extrabold"></div><div class="text-sm text-slate-500"></div>';
+    r.children[0].textContent = score === 5 ? '🏆' : score >= 3 ? '🎉' : '💪'; r.children[1].textContent = `${score} / 5`;
+    r.children[2].textContent = score >= 4 ? tx('Відмінно! Можна рухатись далі.', 'Отлично! Можно двигаться дальше.') : tx('Ще трохи практики — прочитайте правило і спробуйте знову.', 'Ещё немного практики — прочитайте правило и попробуйте снова.');
+    const row = document.createElement('div'); row.className = 'flex gap-2';
+    const mk = (t, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold ' + cls; b.textContent = t; b.addEventListener('click', fn); row.appendChild(b); };
+    mk(tx('Ще раз', 'Ещё раз'), 'bg-slate-100 text-slate-800', () => { started = false; render(); });
+    if (ch < 10) mk(tx('Розділ', 'Глава') + ` ${ch + 1} →`, 'bg-slate-900 text-white', () => { ch++; started = false; render(); });
+    panel.append(r, row);
+  }
+})();
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const tx = (uk, ru) => state.lang === 'ru' ? ru : uk;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  // Original dialogues inspired by the NoW course themes (speaker|norsk|uk|ru)
+  const D = [
+    [1, 'På toget', 'У потязі', 'В поезде', [
+      'Ken|Hei! Jeg heter Ken. Hva heter du?|Привіт! Мене звати Кен. А тебе?|Привет! Меня зовут Кен. А тебя?',
+      'Maria|Hei, Ken! Jeg heter Maria. Jeg kommer fra Spania.|Привіт, Кене! Я Марія. Я з Іспанії.|Привет, Кен! Я Мария. Я из Испании.',
+      'Ken|Bor du i Trondheim?|Ти живеш у Тронхеймі?|Ты живёшь в Тронхейме?',
+      'Maria|Ja, jeg bor i Trondheim nå. Og du?|Так, я зараз живу в Тронхеймі. А ти?|Да, я сейчас живу в Тронхейме. А ты?',
+      'Ken|Jeg bor i London, men jeg er i Norge i dag.|Я живу в Лондоні, але сьогодні я в Норвегії.|Я живу в Лондоне, но сегодня я в Норвегии.',
+      'Maria|Snakker du norsk?|Ти розмовляєш норвезькою?|Ты говоришь по-норвежски?',
+      'Ken|Bare litt. Jeg snakker engelsk og litt norsk.|Лише трохи. Я розмовляю англійською і трохи норвезькою.|Только немного. Я говорю по-английски и немного по-норвежски.']],
+    [1, 'Hyggelig å hilse på deg', 'Приємно познайомитись', 'Приятно познакомиться', [
+      'Peter|Hei! Er du student?|Привіт! Ти студентка?|Привет! Ты студентка?',
+      'Anna|Ja, jeg studerer arkitektur. Og du?|Так, я вивчаю архітектуру. А ти?|Да, я изучаю архитектуру. А ты?',
+      'Peter|Jeg studerer ikke. Jeg jobber på et kontor.|Я не вчуся. Я працюю в офісі.|Я не учусь. Я работаю в офисе.',
+      'Anna|Hva heter du? Hvor kommer du fra?|Як тебе звати? Звідки ти?|Как тебя зовут? Откуда ты?',
+      'Peter|Jeg heter Peter, og jeg kommer fra Tyskland.|Мене звати Пітер, і я з Німеччини.|Меня зовут Питер, и я из Германии.',
+      'Anna|Hyggelig å hilse på deg, Peter!|Приємно познайомитись, Пітере!|Приятно познакомиться, Питер!',
+      'Peter|Hyggelig å hilse på deg også.|Мені також приємно.|Мне тоже приятно.']],
+    [2, 'På bussen', 'В автобусі', 'В автобусе', [
+      'Ken|Unnskyld, går denne bussen til sentrum?|Вибачте, цей автобус їде в центр?|Извините, этот автобус едет в центр?',
+      'Sjåfør|Ja, den går til sentrum.|Так, він їде в центр.|Да, он едет в центр.',
+      'Ken|Hva koster en billett?|Скільки коштує квиток?|Сколько стоит билет?',
+      'Sjåfør|En billett koster førti kroner.|Квиток коштує сорок крон.|Билет стоит сорок крон.',
+      'Ken|Kan jeg betale med kort?|Можна заплатити карткою?|Можно заплатить картой?',
+      'Sjåfør|Ja, det går fint.|Так, це можливо.|Да, это возможно.',
+      'Ken|Takk! Hvor lenge tar det til sentrum?|Дякую! Скільки їхати до центру?|Спасибо! Сколько ехать до центра?',
+      'Sjåfør|Omtrent ti minutter.|Приблизно десять хвилин.|Примерно десять минут.']],
+    [2, 'Min familie', 'Моя родина', 'Моя семья', [
+      'Maria|Har du søsken, Peter?|У тебе є брати чи сестри, Пітере?|У тебя есть братья или сёстры, Питер?',
+      'Peter|Ja, jeg har en bror og ei søster.|Так, у мене є брат і сестра.|Да, у меня есть брат и сестра.',
+      'Maria|Hvor bor de?|Де вони живуть?|Где они живут?',
+      'Peter|Broren min bor i München, og søstera mi bor i Oslo.|Мій брат живе в Мюнхені, а сестра в Осло.|Мой брат живёт в Мюнхене, а сестра в Осло.',
+      'Maria|Hva gjør faren din?|Чим займається твій тато?|Чем занимается твой папа?',
+      'Peter|Han er lærer. Moren min jobber på sykehus.|Він учитель. Моя мама працює в лікарні.|Он учитель. Моя мама работает в больнице.',
+      'Maria|Så fint! Jeg har bare en liten bror.|Як гарно! У мене лише менший брат.|Как здорово! У меня только младший брат.']],
+    [3, 'Ny leilighet', 'Нова квартира', 'Новая квартира', [
+      'Anna|Har du ny leilighet, Ken?|У тебе нова квартира, Кене?|У тебя новая квартира, Кен?',
+      'Ken|Ja! Den har to rom og et lite kjøkken.|Так! У ній дві кімнати і маленька кухня.|Да! В ней две комнаты и маленькая кухня.',
+      'Anna|Har du bad?|А ванна є?|А ванная есть?',
+      'Ken|Ja, men jeg har ikke vaskemaskin.|Так, але в мене немає пральної машини.|Да, но у меня нет стиральной машины.',
+      'Anna|Er leiligheten dyr?|Квартира дорога?|Квартира дорогая?',
+      'Ken|Nei, den er ikke så dyr. Vil du se den?|Ні, не дуже. Хочеш подивитись?|Нет, не очень. Хочешь посмотреть?',
+      'Anna|Gjerne! Jeg kommer i morgen.|З радістю! Я прийду завтра.|С радостью! Я приду завтра.']],
+    [3, 'I butikken', 'У магазині', 'В магазине', [
+      'Kasserer|Hei! Trenger du pose?|Добрий день! Вам потрібен пакет?|Здравствуйте! Вам нужен пакет?',
+      'Maria|Ja takk. Hva koster melka og brødet?|Так, дякую. Скільки коштують молоко і хліб?|Да, спасибо. Сколько стоят молоко и хлеб?',
+      'Kasserer|Melka koster tjue kroner, og brødet koster tretti kroner.|Молоко коштує двадцять крон, а хліб тридцять.|Молоко стоит двадцать крон, а хлеб тридцать.',
+      'Maria|Det blir femti kroner. Jeg betaler med kort.|Разом п’ятдесят крон. Я плачу карткою.|Всего пятьдесят крон. Я плачу картой.',
+      'Kasserer|Vær så god. Vil du ha kvittering?|Будь ласка. Вам потрібен чек?|Пожалуйста. Вам нужен чек?',
+      'Maria|Ja, takk. Ha en fin dag!|Так, дякую. Гарного дня!|Да, спасибо. Хорошего дня!',
+      'Kasserer|I like måte!|І вам так само!|И вам того же!']],
+    [4, 'På norskkurset', 'На курсі норвезької', 'На курсе норвежского', [
+      'Lærer|Hei, Peter! Kan du lese teksten høyt?|Привіт, Пітере! Можеш прочитати текст вголос?|Привет, Питер! Можешь прочитать текст вслух?',
+      'Peter|Ja, men jeg må lese sakte.|Так, але мені треба читати повільно.|Да, но мне надо читать медленно.',
+      'Lærer|Det går bra. Forstår du alle ordene?|Нічого. Ти розумієш усі слова?|Ничего. Ты понимаешь все слова?',
+      'Peter|Nei, jeg forstår ikke ordet «alltid». Hva betyr det?|Ні, я не розумію слово «alltid». Що воно означає?|Нет, я не понимаю слово «alltid». Что оно значит?',
+      'Lærer|Det betyr «hele tiden».|Це означає «весь час».|Это значит «всё время».',
+      'Peter|Takk! Kan jeg skrive det i boka?|Дякую! Можна записати це в зошит?|Спасибо! Можно записать это в тетрадь?',
+      'Lærer|Selvfølgelig, du kan skrive det der.|Звісно, можеш записати.|Конечно, можешь записать.']],
+    [4, 'Planer for i morgen', 'Плани на завтра', 'Планы на завтра', [
+      'Anna|Hva vil du gjøre i morgen, Ken?|Що ти хочеш робити завтра, Кене?|Что ты хочешь делать завтра, Кен?',
+      'Ken|Jeg skal på biblioteket. Jeg må lese mye.|Я піду в бібліотеку. Мені треба багато читати.|Я пойду в библиотеку. Мне надо много читать.',
+      'Anna|Kan jeg bli med? Jeg vil også studere.|Можна з тобою? Я теж хочу вчитись.|Можно с тобой? Я тоже хочу учиться.',
+      'Ken|Ja, gjerne! Biblioteket åpner klokka åtte.|Так, залюбки! Бібліотека відкривається о восьмій.|Да, с удовольствием! Библиотека открывается в восемь.',
+      'Anna|Perfekt. Skal vi ta bussen sammen?|Чудово. Поїдемо автобусом разом?|Отлично. Поедем автобусом вместе?',
+      'Ken|Ja, jeg kan møte deg ved holdeplassen klokka halv åtte.|Так, я можу зустріти тебе на зупинці о пів на восьму.|Да, я могу встретить тебя на остановке в половине восьмого.']],
+    [5, 'Hos legen', 'У лікаря', 'У врача', [
+      'Lege|Hei, Maria. Hva er i veien?|Добрий день, Маріє. Що вас турбує?|Здравствуйте, Мария. Что вас беспокоит?',
+      'Maria|Jeg har vondt i magen, og jeg har vært syk siden i går.|У мене болить живіт, і я хворію від учора.|У меня болит живот, и я болею со вчерашнего дня.',
+      'Lege|Hva spiste du i går?|Що ти їла вчора?|Что ты ела вчера?',
+      'Maria|Jeg spiste fisk på en restaurant.|Я їла рибу в ресторані.|Я ела рыбу в ресторане.',
+      'Lege|Har du feber?|У тебе є температура?|У тебя есть температура?',
+      'Maria|Nei, men jeg følte meg dårlig hele natten.|Ні, але я почувалась погано всю ніч.|Нет, но я чувствовала себя плохо всю ночь.',
+      'Lege|Du må drikke mye vann og hvile i dag. Her er en resept.|Треба пити багато води й відпочивати сьогодні. Ось рецепт.|Надо пить много воды и отдыхать сегодня. Вот рецепт.']],
+    [6, 'Et arrangement i byen', 'Захід у місті', 'Мероприятие в городе', [
+      'Anna|Hei Peter! Har du vært på biblioteket i dag?|Привіт, Пітере! Ти сьогодні був у бібліотеці?|Привет, Питер! Ты сегодня был в библиотеке?',
+      'Peter|Ja, jeg har lånt tre bøker.|Так, я взяв три книги.|Да, я взял три книги.',
+      'Anna|Har du sett plakaten? Det er et arrangement i byen på lørdag.|Ти бачив плакат? У суботу в місті захід.|Ты видел плакат? В субботу в городе мероприятие.',
+      'Peter|Nei, jeg har ikke sett den. Hva slags arrangement er det?|Ні, не бачив. Що за захід?|Нет, не видел. Что за мероприятие?',
+      'Anna|Det er en gratis konsert i parken.|Це безкоштовний концерт у парку.|Это бесплатный концерт в парке.',
+      'Peter|Så fint! Har du kjøpt billett?|Чудово! Ти вже купила квиток?|Здорово! Ты уже купила билет?',
+      'Anna|Nei, vi trenger ikke billett. Den er gratis!|Ні, квиток не потрібен. Вхід безкоштовний!|Нет, билет не нужен. Вход бесплатный!']],
+    [7, 'Familie og fritid', 'Родина і дозвілля', 'Семья и досуг', [
+      'Ken|Hei Maria! Hva gjorde du i helgen?|Привіт, Маріє! Що ти робила на вихідних?|Привет, Мария! Что ты делала на выходных?',
+      'Maria|Jeg besøkte søstera mi, fordi hun har fått ei lita datter.|Я відвідала сестру, бо в неї народилась донька.|Я навестила сестру, потому что у неё родилась дочка.',
+      'Ken|Så hyggelig! Hvor gammel er barnet?|Як приємно! Скільки дитині?|Как приятно! Сколько ребёнку?',
+      'Maria|Hun er bare to uker. Jeg har aldri sett en så liten baby.|Їй лише два тижні. Я ніколи не бачила такої маленької дитини.|Ей всего две недели. Я никогда не видела такого маленького ребёнка.',
+      'Ken|Jeg har lært noe nytt i dag: «datter» og «sønn».|Сьогодні я вивчив нове: «datter» і «sønn».|Сегодня я выучил новое: «datter» и «sønn».',
+      'Maria|Bra! Vi kan øve noen ganger i uka.|Чудово! Можемо тренуватись кілька разів на тиждень.|Отлично! Можем тренироваться несколько раз в неделю.',
+      'Ken|Ja, gjerne, når jeg har fritid.|Так, залюбки, коли матиму вільний час.|Да, с удовольствием, когда будет свободное время.']],
+    [8, 'Hyttetur', 'Поїздка в гори', 'Поездка в горы', [
+      'Peter|Skal vi på hyttetur i helgen?|Поїдемо на вихідних у будиночок у горах?|Поедем на выходных в домик в горах?',
+      'Anna|Gjerne! Hvordan blir været?|З радістю! Яка буде погода?|С радостью! Какая будет погода?',
+      'Peter|Det blir kaldt, men sola skinner.|Буде холодно, але світитиме сонце.|Будет холодно, но будет светить солнце.',
+      'Anna|Så fint! Da tar jeg med varme klær og en stor termos.|Чудово! Тоді візьму теплий одяг і великий термос.|Отлично! Тогда возьму тёплую одежду и большой термос.',
+      'Peter|Vi kan gå på tur i fjellet hvis det ikke regner.|Можемо піти в похід у гори, якщо не буде дощу.|Можем пойти в поход в горы, если не будет дождя.',
+      'Anna|Jeg liker å gå på tur. Jeg er glad i norsk natur.|Я люблю ходити в походи. Я люблю норвезьку природу.|Я люблю ходить в походы. Я люблю норвежскую природу.',
+      'Peter|Da er vi enige. Det blir en fin helg!|Тоді домовились. Буде гарний вікенд!|Тогда договорились. Будут хорошие выходные!']],
+    [9, 'Jobbintervju', 'Співбесіда', 'Собеседование', [
+      'Sjef|Hei Anna, velkommen til intervjuet. Hva har du gjort tidligere?|Добрий день, Анно, ласкаво просимо на співбесіду. Чим ви займались раніше?|Здравствуйте, Анна, добро пожаловать на собеседование. Чем вы занимались раньше?',
+      'Anna|Jeg har jobbet som arkitekt i Roma i to år.|Я два роки працювала архітекторкою в Римі.|Я два года работала архитектором в Риме.',
+      'Sjef|Hva slags utdanning har du?|Яку освіту ви маєте?|Какое у вас образование?',
+      'Anna|Jeg har en master i arkitektur, og nå lærer jeg norsk.|У мене магістр архітектури, і зараз я вивчаю норвезьку.|У меня магистр архитектуры, и сейчас я учу норвежский.',
+      'Sjef|Hvorfor vil du jobbe hos oss?|Чому ви хочете працювати у нас?|Почему вы хотите работать у нас?',
+      'Anna|Fordi dere har spennende prosjekter, og jeg vil bli bedre i norsk.|Тому що у вас цікаві проєкти, і я хочу краще знати норвезьку.|Потому что у вас интересные проекты, и я хочу лучше знать норвежский.',
+      'Sjef|Takk. Vi tar kontakt med deg neste uke.|Дякуємо. Ми зв’яжемося з вами наступного тижня.|Спасибо. Мы свяжемся с вами на следующей неделе.']],
+    [10, 'Hva mener du?', 'Що ти думаєш?', 'Что ты думаешь?', [
+      'Ken|Hva synes du om livet i Norge, Maria?|Що ти думаєш про життя в Норвегії, Маріє?|Что ты думаешь о жизни в Норвегии, Мария?',
+      'Maria|Jeg mener at det er trygt, men dyrt.|Я вважаю, що тут безпечно, але дорого.|Я считаю, что здесь безопасно, но дорого.',
+      'Ken|Jeg er enig. Men jeg synes samfunnet er veldig åpent.|Я згоден. Але мені здається, що суспільство дуже відкрите.|Я согласен. Но мне кажется, что общество очень открытое.',
+      'Maria|Ja, og det er viktig å lære språket for å delta.|Так, і важливо вчити мову, щоб брати участь.|Да, и важно учить язык, чтобы участвовать.',
+      'Ken|Du burde snakke norsk med kollegene dine hver dag.|Тобі варто щодня говорити норвезькою з колегами.|Тебе стоит каждый день говорить по-норвежски с коллегами.',
+      'Maria|Du har rett. Jeg skal prøve det i morgen.|Ти правий. Спробую завтра.|Ты прав. Попробую завтра.',
+      'Ken|Jeg tror vi begge vil trives her.|Думаю, нам обом тут сподобається.|Думаю, нам обоим здесь понравится.']]
+  ].map(([ch, no, uk, ru, ls], i) => ({ id: 'd' + i, ch, no, title: { uk, ru, no }, lines: ls.map(l => { const [sp, n, u, r] = l.split('|'); return { sp, no: n, uk: u, ru: r }; }) }));
+
+  const have = new Set(DIALOGS_DATA.map(d => d.no));
+  D.forEach(d => { if (!have.has(d.no)) DIALOGS_DATA.push(d); });
+  DIALOGS_DATA.forEach(d => { d.title.no = d.title.no || d.no; });
+  DIALOGS_DATA.sort((x, y) => x.ch - y.ch);
+  const PAL = ['bg-sky-50 border-sky-200', 'bg-rose-50 border-rose-200', 'bg-amber-50 border-amber-200', 'bg-emerald-50 border-emerald-200'];
+  let cur = null, role = null, showTr = true, revealed = new Set(), tries = {}, playing = false;
+  let done = {}; try { done = JSON.parse(safeGet('snakk_dlg_done', '{}')) || {}; } catch (e) {}
+
+  const view = el.viewDialogs;
+  const _sw = switchTab; switchTab = function (t) { stopAll(); _sw(t); };
+  renderDialogs = function () { render(); };
+  // ---- audio helpers ----
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function waitSpeech() {
+    await sleep(500);
+    while (playing && ((window.speechSynthesis && speechSynthesis.speaking) || (!ttsAudioPlayer.ended && !ttsAudioPlayer.paused))) await sleep(150);
+  }
+  function stopAll() { playing = false; try { speechSynthesis.cancel(); } catch (e) {} ttsAudioPlayer.pause(); }
+  async function playAll(btn) {
+    if (playing) { stopAll(); btn.textContent = '▶ ' + tx('Слухати все', 'Слушать всё'); return; }
+    playing = true; btn.textContent = '⏹ ' + tx('Стоп', 'Стоп');
+    for (const l of cur.lines) { if (!playing) break; speakNorwegian(l.no, 0.9); await waitSpeech(); await sleep(250); }
+    playing = false; btn.textContent = '▶ ' + tx('Слухати все', 'Слушать всё');
+  }
+  const okLine = (said, target) => {
+    const t = normalizeStr(target).split(' '), g = normalizeStr(said).split(' ');
+    return t.filter(w => g.includes(w)).length / t.length >= 0.7;
+  };
+
+  // ---- rendering ----
+  function render() { cur ? renderPlayer() : renderList(); }
+  function renderList() {
+    view.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><h2 class="font-bold text-base sm:text-lg"></h2><p class="text-xs text-slate-500"></p></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>`;
+    view.querySelector('h2').textContent = '🎭 ' + tx('Діалоги з життя', 'Диалоги из жизни');
+    view.querySelector('p').textContent = tx('Слухайте, читайте з перекладом, а потім зіграйте роль самі.', 'Слушайте, читайте с переводом, а потом сыграйте роль сами.');
+    const grid = view.lastElementChild;
+    DIALOGS_DATA.forEach(d => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'text-left bg-white rounded-2xl border border-slate-200 hover:border-teal-400 p-3.5 shadow-xs transition-colors';
+      b.innerHTML = `<div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400"></div><div class="font-bold text-sm sm:text-base"></div><div class="text-xs text-slate-500"></div>`;
+      b.children[0].textContent = `${tx('Розділ', 'Глава')} ${d.ch} · ${d.lines.length} ${tx('реплік', 'реплик')}${done[d.id] ? ' · ✅' : ''}`;
+      b.children[1].textContent = d.title.no; b.children[2].textContent = d.title[state.lang];
+      b.addEventListener('click', () => { cur = d; role = null; revealed = new Set(); tries = {}; render(); window.scrollTo(0, 0); });
+      grid.appendChild(b);
+    });
+  }
+  function renderPlayer() {
+    const speakers = [...new Set(cur.lines.map(l => l.sp))];
+    view.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2.5"><div class="flex items-center gap-2"><button type="button" id="dBack" class="px-2.5 py-1 rounded-xl bg-slate-100 text-xs font-semibold">←</button><div class="min-w-0"><div class="font-bold text-sm sm:text-base truncate" id="dTitle"></div><div class="text-xs text-slate-500" id="dSub"></div></div></div><div class="flex flex-wrap gap-1.5" id="dCtl"></div><div class="flex flex-wrap items-center gap-1.5 text-xs" id="dRole"></div></div><div id="dLines" class="space-y-2"></div>`;
+    $('dTitle').textContent = cur.title.no; $('dSub').textContent = cur.title[state.lang];
+    $('dBack').addEventListener('click', () => { stopAll(); cur = null; render(); });
+    const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold ' + cls; b.textContent = txt; b.addEventListener('click', () => fn(b)); $('dCtl').appendChild(b); return b; };
+    btn('▶ ' + tx('Слухати все', 'Слушать всё'), 'bg-teal-700 text-white', playAll);
+    btn('👁 ' + tx('Переклад', 'Перевод') + (showTr ? ' ✓' : ''), 'bg-slate-100 text-slate-700', () => { showTr = !showTr; renderPlayer(); });
+    $('dRole').innerHTML = `<span class="text-slate-500 font-semibold"></span>`; $('dRole').firstChild.textContent = '🎤 ' + tx('Моя роль:', 'Моя роль:');
+    [null, ...speakers].forEach(sp => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'px-2.5 py-1 rounded-full font-semibold ' + (role === sp ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
+      b.textContent = sp || tx('Без ролі', 'Без роли');
+      b.addEventListener('click', () => { role = sp; revealed = new Set(); tries = {}; renderPlayer(); }); $('dRole').appendChild(b);
+    });
+    const box = $('dLines');
+    cur.lines.forEach((l, i) => {
+      const si = speakers.indexOf(l.sp), mine = role && l.sp === role, hidden = mine && !revealed.has(i);
+      const row = document.createElement('div');
+      row.className = `rounded-2xl border p-3 flex items-start gap-2 ${PAL[si % 4]} ${si % 2 ? 'ml-6' : 'mr-6'}`;
+      row.innerHTML = `<div class="flex-1 min-w-0"><div class="text-[11px] font-bold uppercase tracking-wide text-slate-500"></div><div class="font-bold text-sm sm:text-base leading-snug"></div><div class="text-xs text-slate-600 mt-0.5 hidden"></div></div><div class="flex flex-col gap-1 shrink-0"></div>`;
+      const [c0, c1, c2] = row.firstChild.children; c0.textContent = l.sp; c1.textContent = l.no;
+      if (hidden) c1.className += ' blur-sm select-none';
+      if (showTr || hidden) { c2.textContent = l[state.lang]; c2.classList.remove('hidden'); }
+      const side = row.lastChild, mk = (txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'px-2.5 py-1.5 rounded-xl bg-white/80 hover:bg-white text-xs font-semibold shadow-xs'; b.textContent = txt; b.addEventListener('click', fn); side.appendChild(b); };
+      if (hidden) {
+        mk('🎤', () => tryLine(i, l)); mk('👁', () => { revealed.add(i); speakNorwegian(l.no, 0.85); renderPlayer(); });
+      } else {
+        mk('🔊', () => speakNorwegian(l.no, 0.9)); mk('+', () => saveWordToDeck(l.no, l[state.lang], ''));
+      }
+      box.appendChild(row);
+    });
+  }
+  function tryLine(i, l) {
+    if (!SpeechRec) { showToast(tx('Розпізнавання мови недоступне — натисніть 👁', 'Распознавание речи недоступно — нажмите 👁')); return; }
+    const r = new SpeechRec(); r.lang = 'nb-NO'; r.interimResults = false; let got = false;
+    showToast(tx('Слухаю…', 'Слушаю…'));
+    r.onresult = e => {
+      got = true; tries[i] = (tries[i] || 0) + 1;
+      if (okLine(e.results[0][0].transcript, l.no)) { addStar(1); showToast(pick(['Bra!', 'Supert!', 'Helt riktig!', 'Flott!'])); revealed.add(i); finishCheck(); renderPlayer(); }
+      else if (tries[i] >= 2) { revealed.add(i); speakNorwegian(l.no, 0.8); finishCheck(); renderPlayer(); }
+      else { showToast(tx('Майже! Спробуйте ще раз', 'Почти! Попробуйте ещё раз')); speakNorwegian(l.no, 0.75); }
+    };
+    r.onerror = () => { if (!got) showToast(tx('Не розчув, ще раз', 'Не расслышал, ещё раз')); };
+    r.start();
+  }
+  function finishCheck() {
+    const own = cur.lines.map((l, i) => l.sp === role ? i : -1).filter(i => i >= 0);
+    if (role && own.every(i => revealed.has(i)) && !done[cur.id]) {
+      done[cur.id] = 1; safeSet('snakk_dlg_done', JSON.stringify(done)); addStar(3);
+      showToast('🎉 ' + tx('Діалог пройдено! +3⭐', 'Диалог пройден! +3⭐'));
+    }
+  }
+})();
+
+
+      // ===== v3: spaced repetition (SRS) =====
+      (() => {
+        const STEPS = [1, 3, 7, 14, 30];
+        const isRu = () => state.lang === 'ru';
+        const tx = (uk, ru) => isRu() ? ru : uk;
+        const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+        const cache = {};
+        const key = () => 'snakk_srs_' + state.mode;
+        const data = () => { if (!cache[state.mode]) { try { cache[state.mode] = JSON.parse(safeGet(key(), '{}')) || {}; } catch (e) { cache[state.mode] = {}; } } return cache[state.mode]; };
+        const save = () => safeSet(key(), JSON.stringify(data()));
+        const k = c => (c.no || '').toLowerCase();
+        const slim = c => ({ no: c.no, uk: c.uk, ru: c.ru, ex: c.ex, emoji: c.emoji, pos: c.pos, forms: c.forms, topic: c.topic, ch: c.ch });
+        const dueList = () => Object.values(data()).filter(e => e.due <= day()).sort((a, b) => a.due - b.due || a.box - b.box);
+        const when = d => { const n = d - day(); return n <= 0 ? tx('сьогодні', 'сегодня') : n === 1 ? tx('завтра', 'завтра') : tx(`через ${n} дн.`, `через ${n} дн.`); };
+        let review = false;
+        window.__srsDue = () => dueList().length;
+
+        function rate(card, known) {
+          if (!card || !card.no) return;
+          const d = data(), e = d[k(card)];
+          if (known) {
+            if (e && e.due > day()) return;            // reviewed too early: don't skip ahead
+            const box = Math.min((e ? e.box : 0) + 1, STEPS.length);
+            d[k(card)] = { card: slim(card), box, due: day() + STEPS[box - 1] };
+          } else {
+            d[k(card)] = { card: slim(card), box: 1, due: day() + 1 };
+          }
+          d[k(card)].no = card.no; save();
+        }
+        // capture phase: runs before the original handlers shift the queue
+        el.btnCardKnow.addEventListener('click', () => { if (state.cardQueue.length) rate(state.cardQueue[0], true); }, true);
+        el.btnCardRepeat.addEventListener('click', () => { if (state.cardQueue.length) rate(state.cardQueue[0], false); }, true);
+
+        function startReview() {
+          const due = dueList().slice(0, 20).map(e => ({ ...e.card }));
+          if (!due.length) { showToast(tx('На сьогодні повторювати нічого 🎉', 'На сегодня повторять нечего 🎉')); return; }
+          review = true; state.cardQueue = due; state.cardTotalInSession = due.length; state.cardDoneInSession = 0; state.cardFlipped = false;
+          switchTab('cards'); renderFlashcards();
+        }
+
+        // Cards tab: review button + per-card schedule info
+        const bar = document.createElement('div');
+        bar.className = 'flex items-center justify-between gap-2 flex-wrap';
+        bar.innerHTML = '<button type="button" id="btnSrsReview" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"></button><span id="srsInfo" class="text-[11px] text-slate-500"></span>';
+        el.deckSelector.insertAdjacentElement('beforebegin', bar);
+        bar.querySelector('#btnSrsReview').addEventListener('click', startReview);
+        function updateBar() {
+          const n = dueList().length, b = bar.querySelector('#btnSrsReview');
+          b.textContent = `🔁 ${tx('Повторення', 'Повторение')} · ${n}`; b.classList.toggle('opacity-60', n === 0);
+          const c = state.cardQueue[0], e = c && data()[k(c)];
+          bar.querySelector('#srsInfo').textContent = review ? tx('Режим повторення', 'Режим повторения') : e ? `📦 ${e.box}/${STEPS.length} · ${tx('наступне', 'следующее')}: ${when(e.due)}` : '';
+        }
+        const rf0 = renderFlashcards;
+        renderFlashcards = function () {
+          rf0();
+          if (review) el.cardDeckLabel.textContent = '🔁 ' + tx('Повторення за розкладом', 'Повторение по расписанию');
+          updateBar();
+        };
+        // leaving review mode when a regular deck is chosen
+        el.deckSelector.addEventListener('click', () => { review = false; }, true);
+
+        // Home: "due today" card
+        const rh0 = renderHome;
+        renderHome = function () {
+          rh0();
+          const old = document.getElementById('srsHomeBox'); if (old) old.remove();
+          const n = dueList().length, total = Object.keys(data()).length;
+          const nextDue = Object.values(data()).filter(e => e.due > day()).sort((a, b) => a.due - b.due)[0];
+          const box = document.createElement('div'); box.id = 'srsHomeBox';
+          box.className = 'rounded-2xl border p-3.5 flex items-center justify-between gap-3 ' + (n ? 'bg-indigo-50 border-indigo-200' : 'bg-white border-slate-200');
+          box.innerHTML = '<div class="min-w-0"><div class="font-bold text-sm text-slate-900"></div><div class="text-xs text-slate-500"></div></div>';
+          box.firstChild.children[0].textContent = n ? `🔁 ${tx('До повторення сьогодні', 'К повторению сегодня')}: ${n}` : total ? `✅ ${tx('На сьогодні все повторено', 'На сегодня всё повторено')}` : `🔁 ${tx('Повторення за розкладом', 'Повторение по расписанию')}`;
+          box.firstChild.children[1].textContent = n ? tx('Картки повертаються через 1, 3, 7, 14 і 30 днів', 'Карточки возвращаются через 1, 3, 7, 14 и 30 дней') : total && nextDue ? `${tx('Наступне повторення', 'Следующее повторение')}: ${when(nextDue.due)}` : tx('Позначайте картки «Знаю» — вони повертатимуться за розкладом', 'Отмечайте карточки «Знаю» — они будут возвращаться по расписанию');
+          if (n) {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0';
+            b.textContent = tx('Почати', 'Начать'); b.addEventListener('click', startReview); box.appendChild(b);
+          }
+          el.homeHeroCard.insertAdjacentElement('afterend', box);
+        };
+        renderHome(); renderFlashcards();
+      })();
+
+
+      // ===== v4: bottom navigation bar (mobile / iPhone) =====
+      (() => {
+        const tx = (uk, ru) => state.lang === 'ru' ? ru : uk;
+        const MAIN = [
+          { tab: 'home', icon: 'house', uk: 'Головна', ru: 'Главная' },
+          { tab: 'chat', icon: 'message-circle', uk: 'Діалог', ru: 'Диалог' },
+          { tab: 'cards', icon: 'layers', uk: 'Картки', ru: 'Карточки' },
+          { tab: 'games', icon: 'gamepad-2', uk: 'Ігри', ru: 'Игры' },
+          { tab: 'more', icon: 'ellipsis', uk: 'Ще', ru: 'Ещё' }
+        ];
+        const MORE = [
+          { tab: 'dialogs', emoji: '🎭', uk: 'Діалоги', ru: 'Диалоги' },
+          { tab: 'course', emoji: '🎓', uk: 'Курс', ru: 'Курс' },
+          { tab: 'phrases', emoji: '📖', uk: 'Словник', ru: 'Словарь' }
+        ];
+        const nav = document.createElement('nav');
+        nav.id = 'bottomNav';
+        nav.innerHTML = '<div class="max-w-4xl mx-auto grid grid-cols-5"></div>';
+        const row = nav.firstChild;
+        const sheet = document.createElement('div');
+        sheet.id = 'moreSheet'; sheet.className = 'hidden fixed inset-0 z-40 bg-slate-900/40';
+        sheet.innerHTML = '<div class="absolute left-0 right-0 bottom-0 bg-white rounded-t-3xl p-4 grid grid-cols-3 gap-3" style="padding-bottom:calc(88px + env(safe-area-inset-bottom))"></div>';
+        document.body.append(nav, sheet);
+        const sheetBox = sheet.firstChild;
+
+        function build() {
+          row.innerHTML = '';
+          MAIN.forEach(it => {
+            const b = document.createElement('button'); b.type = 'button'; b.dataset.tab = it.tab;
+            b.className = 'bn-item relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-slate-500 active:scale-95 transition';
+            b.innerHTML = `<i data-lucide="${it.icon}" class="w-[22px] h-[22px]"></i><span class="text-[10.5px] font-semibold leading-none"></span><span class="bn-dot hidden absolute top-1.5 right-[calc(50%-18px)] min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center"></span>`;
+            b.children[1].textContent = tx(it.uk, it.ru);
+            b.addEventListener('click', () => {
+              if (it.tab === 'more') { sheet.classList.toggle('hidden'); return; }
+              sheet.classList.add('hidden');
+              if (state.tab === it.tab) window.scrollTo({ top: 0, behavior: 'smooth' }); else switchTab(it.tab);
+            });
+            row.appendChild(b);
+          });
+          sheetBox.innerHTML = '';
+          MORE.forEach(it => {
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'flex flex-col items-center gap-1.5 py-4 rounded-2xl bg-slate-50 hover:bg-slate-100 active:scale-95 transition';
+            b.innerHTML = '<span class="text-3xl"></span><span class="text-xs font-semibold text-slate-800"></span>';
+            b.children[0].textContent = it.emoji; b.children[1].textContent = tx(it.uk, it.ru);
+            b.addEventListener('click', () => { sheet.classList.add('hidden'); switchTab(it.tab); });
+            sheetBox.appendChild(b);
+          });
+          try { lucide.createIcons(); } catch (e) {}
+          mark();
+        }
+        function mark() {
+          const child = state.mode === 'child', cur = state.tab, inMore = MORE.some(m => m.tab === cur);
+          row.querySelectorAll('.bn-item').forEach(b => {
+            const on = b.dataset.tab === cur || (b.dataset.tab === 'more' && inMore);
+            b.classList.toggle('text-slate-500', !on);
+            b.classList.toggle(child ? 'text-amber-600' : 'text-teal-700', on);
+            b.classList.remove(child ? 'text-teal-700' : 'text-amber-600');
+            b.style.boxShadow = on ? `inset 0 2px 0 ${child ? '#d97706' : '#0f766e'}` : '';
+          });
+          const dot = row.querySelector('[data-tab="cards"] .bn-dot'), n = window.__srsDue ? window.__srsDue() : 0;
+          if (dot) { dot.textContent = n > 99 ? '99+' : n; dot.classList.toggle('hidden', !n); }
+        }
+        const sw1 = switchTab;
+        switchTab = function (t) { sw1(t); mark(); };
+        sheet.addEventListener('click', e => { if (e.target === sheet) sheet.classList.add('hidden'); });
+        document.addEventListener('click', () => setTimeout(() => { mark(); }, 60));
+        // language change relabels the bar
+        [el.btnLangUk, el.btnLangRu].forEach(b => b && b.addEventListener('click', () => setTimeout(build, 30)));
+        // hide the bar while the on-screen keyboard is open
+        document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input,textarea,select')) document.body.classList.add('kb-open'); });
+        document.addEventListener('focusout', () => document.body.classList.remove('kb-open'));
+        build();
+      })();
+
+      el.btnOpenInstallGuide.addEventListener('click', () => {
+        closeSettings();
+        openInstallModal();
+      });
+      el.installModal.addEventListener('click', (e) => {
+        if (e.target === el.installModal) {
+          safeSet('snakk_install_seen', '1');
+          el.installModal.classList.add('hidden');
+        }
+      });
+
       switchTab('home');
-      // Open directly on Home dashboard without blocking modal
+      // Show floating Install PWA modal only on first visit when not yet installed
+      const isStandalonePwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      if (!isStandalonePwa && safeGet('snakk_install_seen', '') !== '1') {
+        openInstallModal();
+      }
     })();
   </script>
 </body>
