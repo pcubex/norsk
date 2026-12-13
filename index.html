@@ -695,7 +695,7 @@
       <div id="gdriveSettingsBox" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-bold uppercase tracking-wider text-sky-800">☁️ Google Акаунт і Drive</div>
-          <span class="text-[10px] font-semibold text-slate-400">v21</span>
+          <span class="text-[10px] font-semibold text-slate-400">v22</span>
         </div>
         <div id="gdriveProfileCard" class="hidden flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-emerald-200">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -5723,6 +5723,14 @@ ${content}
                 if (pRes.ok) {
                   const pData = await pRes.json();
                   proxyStatus = { checked: true, ok: true, hasGemini: !!pData.hasGemini, hasCloudTts: !!pData.hasCloudTts, error: '' };
+                  if (proxyStatus.hasCloudTts && !safeGet('snakk_voice_user_chosen', '')) {
+                    state.voiceEngine = 'gcloud';
+                    state.voiceName = 'nb-NO-Chirp3-HD-Aoede';
+                    safeSet('snakk_voice_engine', 'gcloud');
+                    safeSet('snakk_voice_name', 'nb-NO-Chirp3-HD-Aoede');
+                    if (el.selectVoiceEngine) el.selectVoiceEngine.value = 'gcloud';
+                    if (typeof populateVoiceSelect === 'function') populateVoiceSelect('gcloud', 'nb-NO-Chirp3-HD-Aoede');
+                  }
                 } else {
                   proxyStatus = { checked: true, ok: false, hasGemini: false, hasCloudTts: false, error: `HTTP ${pRes.status}` };
                 }
@@ -6066,9 +6074,10 @@ ${content}
         safeSet('snakk_tts_api_key', state.ttsApiKey);
         safeSet('snakk_azure_region', state.azureRegion);
         safeSet('snakk_tts_fallback', state.ttsFallback);
+        safeSet('snakk_voice_user_chosen', '1');
         renderApiStatus();
         closeSettings();
-        showToast(state.apiKey || state.ttsApiKey ? t('tKeySaved') : t('tKeyDemo'));
+        showToast(hasGeminiAccess() || hasCloudTtsAccess() ? t('tKeySaved') : t('tKeyDemo'));
       });
 
       el.btnClearKey.addEventListener('click', () => {
