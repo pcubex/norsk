@@ -695,7 +695,7 @@
       <div id="gdriveSettingsBox" class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div class="text-xs font-bold uppercase tracking-wider text-sky-800">☁️ Google Акаунт і Drive</div>
-          <span class="text-[10px] font-semibold text-slate-400">v20</span>
+          <span class="text-[10px] font-semibold text-slate-400">v21</span>
         </div>
         <div id="gdriveProfileCard" class="hidden flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-emerald-200">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -707,6 +707,7 @@
           </div>
           <button id="btnGdriveSignOut" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 shrink-0">Вийти</button>
         </div>
+        <div id="proxyStatusBadge" class="hidden text-[11px] px-2.5 py-1.5 rounded-xl border"></div>
         <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
           <input id="chkIncludeTtsCache" type="checkbox" checked class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
           <span>Синхронізувати озвучені фрази (аудіокеш IndexedDB)</span>
@@ -2010,6 +2011,7 @@
         hdrGoogleAvatarWrap: document.getElementById('hdrGoogleAvatarWrap'),
         hdrGoogleLabel: document.getElementById('hdrGoogleLabel'),
         gdriveProfileCard: document.getElementById('gdriveProfileCard'),
+        proxyStatusBadge: document.getElementById('proxyStatusBadge'),
         gdriveUserAvatar: document.getElementById('gdriveUserAvatar'),
         gdriveUserName: document.getElementById('gdriveUserName'),
         gdriveUserEmail: document.getElementById('gdriveUserEmail'),
@@ -5470,7 +5472,20 @@
           el.gdriveUserName.textContent = googleUser.name || firstName;
           el.gdriveUserEmail.textContent = googleUser.email + (connected ? ' • онлайн' : ' • натисніть «Увійти», щоб оновити сесію');
           el.btnGdriveSignIn.textContent = connected ? '🔄 Оновити сесію' : '🔑 Продовжити як ' + firstName;
+          if (proxyStatus.checked) {
+            el.proxyStatusBadge.classList.remove('hidden');
+            if (proxyStatus.ok) {
+              el.proxyStatusBadge.className = 'text-[11px] px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-medium';
+              el.proxyStatusBadge.textContent = `🛡️ Cloudflare Проксі: Gemini ${proxyStatus.hasGemini ? '✅' : '❌'} • Cloud TTS ${proxyStatus.hasCloudTts ? '✅' : '❌'}`;
+            } else {
+              el.proxyStatusBadge.className = 'text-[11px] px-2.5 py-1.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 font-medium';
+              el.proxyStatusBadge.textContent = `⚠️ Проксі недоступний: ${proxyStatus.error || 'помилка зʼєднання'}`;
+            }
+          } else {
+            el.proxyStatusBadge.classList.add('hidden');
+          }
         } else {
+          el.proxyStatusBadge.classList.add('hidden');
           el.hdrGoogleLabel.textContent = state.lang === 'ru' ? 'Войти' : 'Увійти';
           el.hdrGoogleAvatarWrap.textContent = 'G';
           el.btnHeaderGoogle.classList.remove('border-emerald-300', 'bg-emerald-50/70');
@@ -6028,7 +6043,9 @@ ${content}
         } else if (res.source === 'cache-mem' || res.source === 'cache-idb') {
           el.ttsTestStatus.textContent = '⚡ Відтворено миттєво з офлайн-кешу (0 витрат ліміту).';
         } else if (res.source === 'browser') {
-          el.ttsTestStatus.textContent = '📱 Відтворено системним голосом пристрою (nb-NO).';
+          el.ttsTestStatus.textContent = (res.error && el.selectVoiceEngine.value !== 'browser')
+            ? `⚠️ ${res.error} → системний голос (nb-NO).`
+            : '📱 Відтворено системним голосом пристрою (nb-NO).';
         } else {
           el.ttsTestStatus.textContent = `❌ ${res.error || 'Помилка синтезу'}`;
         }
